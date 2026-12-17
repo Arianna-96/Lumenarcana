@@ -37,6 +37,33 @@ function Shimmer({ lines = 3 }: { lines?: number }) {
   );
 }
 
+// The AI sometimes fails to answer (e.g. rate limits): try again before showing the placeholder text
+const RETRY_DELAYS = [2000, 5000];
+
+async function fetchReflection(
+  body: { sign: string; horoscope: string; cardName: string; cardMeaning: string },
+  signal: AbortSignal,
+): Promise<{ reflection: string; question: string }> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const res = await fetch("/api/reflection", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+        signal,
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json() as { reflection?: string; question?: string };
+      if (!data.reflection || !data.question) throw new Error("Incomplete reflection");
+      return { reflection: data.reflection, question: data.question };
+    } catch (err) {
+      if (signal.aborted || attempt >= RETRY_DELAYS.length) throw err;
+      await new Promise((resolve) => setTimeout(resolve, RETRY_DELAYS[attempt]));
+      if (signal.aborted) throw err;
+    }
+  }
+}
+
 function formatTodayShort(): string {
   return new Date().toLocaleDateString("en-US", { month: "long", day: "numeric" });
 }
@@ -71,34 +98,27 @@ export function CardReflectionScreen({
       }
     } catch {}
 
-    let cancelled = false;
+    const controller  = new AbortController();
     const cardData    = apiTarotCards?.find((c) => c.name === card.name);
     const cardMeaning = cardData?.meaning_up ?? "";
 
-    fetch("/api/reflection", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ sign, horoscope: horoscopeText, cardName: card.name, cardMeaning }),
-    })
-      .then((res) => { if (!res.ok) throw new Error(`HTTP ${res.status}`); return res.json() as Promise<{ reflection: string; question: string }>; })
+    fetchReflection({ sign, horoscope: horoscopeText, cardName: card.name, cardMeaning }, controller.signal)
       .then((data) => {
-        if (cancelled) return;
-        if (data.reflection && data.question) {
-          setGroqResult(data);
-          try {
-            const existing = localStorage.getItem("tarot_today");
-            if (existing) {
-              const parsed = JSON.parse(existing);
-              localStorage.setItem("tarot_today", JSON.stringify({ ...parsed, reflection: data.reflection, question: data.question }));
-            }
-          } catch {}
-          updateHistoryEntry(today, { reflection: data.reflection, question: data.question });
-        }
+        if (controller.signal.aborted) return;
+        setGroqResult(data);
+        try {
+          const existing = localStorage.getItem("tarot_today");
+          if (existing) {
+            const parsed = JSON.parse(existing);
+            localStorage.setItem("tarot_today", JSON.stringify({ ...parsed, reflection: data.reflection, question: data.question }));
+          }
+        } catch {}
+        updateHistoryEntry(today, { reflection: data.reflection, question: data.question });
       })
       .catch(() => {})
-      .finally(() => { if (!cancelled) setGroqLoading(false); });
+      .finally(() => { if (!controller.signal.aborted) setGroqLoading(false); });
 
-    return () => { cancelled = true; };
+    return () => { controller.abort(); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [apiTarotLoading, horoscopeText]);
 
