@@ -1,19 +1,14 @@
 import { useState, useRef, useCallback, useEffect } from "react";
-import { TarotCard, ApiTarotCard } from "../../data/cards";
-import { getPlaceholderReflection, getPlaceholderQuestion } from "../../data/reflections";
-import { updateHistoryEntry } from "../../data/history";
+import type { Reading } from "../../data/history";
 import { CARD_IMAGES } from "../../data/cardImages";
 import imgCardBack from "../../../assets/card-back.jpg";
 
 type Phase = "back" | "flipping" | "front" | "settling" | "settled";
 
 interface CardReflectionScreenProps {
-  card: TarotCard;
-  sign: string;
-  isReturnVisit?: boolean;
-  apiTarotCards?: ApiTarotCard[] | null;
-  horoscopeText?: string | null;
-  apiTarotLoading?: boolean;
+  reading: Reading;
+  isReturnVisit: boolean;
+  onRetry: () => void;
 }
 
 function Shimmer({ lines = 3 }: { lines?: number }) {
@@ -37,92 +32,16 @@ function Shimmer({ lines = 3 }: { lines?: number }) {
   );
 }
 
-// The AI sometimes fails to answer (e.g. rate limits): try again before showing the placeholder text
-const RETRY_DELAYS = [2000, 5000];
-
-async function fetchReflection(
-  body: { sign: string; horoscope: string; cardName: string; cardMeaning: string },
-  signal: AbortSignal,
-): Promise<{ reflection: string; question: string }> {
-  for (let attempt = 0; ; attempt++) {
-    try {
-      const res = await fetch("/api/reflection", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-        signal,
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json() as { reflection?: string; question?: string };
-      if (!data.reflection || !data.question) throw new Error("Incomplete reflection");
-      return { reflection: data.reflection, question: data.question };
-    } catch (err) {
-      if (signal.aborted || attempt >= RETRY_DELAYS.length) throw err;
-      await new Promise((resolve) => setTimeout(resolve, RETRY_DELAYS[attempt]));
-      if (signal.aborted) throw err;
-    }
-  }
-}
-
-function formatTodayShort(): string {
-  return new Date().toLocaleDateString("en-US", { month: "long", day: "numeric" });
-}
-
-export function CardReflectionScreen({
-  card, sign, isReturnVisit = false, apiTarotCards, horoscopeText, apiTarotLoading = true,
-}: CardReflectionScreenProps) {
+export function CardReflectionScreen({ reading, isReturnVisit, onRetry }: CardReflectionScreenProps) {
+  const { sign, cardId, cardName, cardNumber, reflection, question, status } = reading;
+  const date = new Date(reading.date).toLocaleDateString("en-US", { month: "long", day: "numeric" });
+  const isLoadingReflection = status === "pending";
   const [phase, setPhase]       = useState<Phase>(isReturnVisit ? "settled" : "back");
   const [flipped, setFlipped]   = useState(isReturnVisit);
   const [tiltX, setTiltX]       = useState(0);
   const [tiltY, setTiltY]       = useState(0);
   const [expanded, setExpanded] = useState(false);
-  const cardRef = useRef<HTMLDivElement>(null);
-
-  const [groqLoading, setGroqLoading] = useState(true);
-  const [groqResult, setGroqResult]   = useState<{ reflection: string; question: string } | null>(null);
-
-  useEffect(() => {
-    if (apiTarotLoading) return;
-    if (!horoscopeText) return;
-
-    const today = new Date().toDateString();
-    try {
-      const cached = localStorage.getItem("tarot_today");
-      if (cached) {
-        const parsed = JSON.parse(cached) as { date: string; cardId: number; reflection?: string; question?: string };
-        if (parsed.date === today && parsed.reflection && parsed.question) {
-          setGroqResult({ reflection: parsed.reflection, question: parsed.question });
-          setGroqLoading(false);
-          return;
-        }
-      }
-    } catch {}
-
-    const controller  = new AbortController();
-    const cardData    = apiTarotCards?.find((c) => c.name === card.name);
-    const cardMeaning = cardData?.meaning_up ?? "";
-
-    fetchReflection({ sign, horoscope: horoscopeText, cardName: card.name, cardMeaning }, controller.signal)
-      .then((data) => {
-        if (controller.signal.aborted) return;
-        setGroqResult(data);
-        try {
-          const existing = localStorage.getItem("tarot_today");
-          if (existing) {
-            const parsed = JSON.parse(existing);
-            localStorage.setItem("tarot_today", JSON.stringify({ ...parsed, reflection: data.reflection, question: data.question }));
-          }
-        } catch {}
-        updateHistoryEntry(today, { reflection: data.reflection, question: data.question });
-      })
-      .catch(() => {})
-      .finally(() => { if (!controller.signal.aborted) setGroqLoading(false); });
-
-    return () => { controller.abort(); };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [apiTarotLoading, horoscopeText]);
-
-  const isLoadingReflection = apiTarotLoading || groqLoading;
+  const cardRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (isReturnVisit) return;
@@ -139,9 +58,7 @@ export function CardReflectionScreen({
   const isContentVisible = phase === "settling" || phase === "settled";
   const isSettled        = phase === "settled";
 
-  const cardImage      = CARD_IMAGES[card.id] ?? null;
-  const reflectionText = groqResult?.reflection ?? getPlaceholderReflection(card.name, sign);
-  const questionText   = groqResult?.question   ?? getPlaceholderQuestion(card.name, sign);
+  const cardImage      = CARD_IMAGES[cardId] ?? null;
 
   const handleMouseMove = useCallback((e: React.MouseEvent) => {
     if (!cardRef.current || !isSettled || expanded) return;
@@ -196,13 +113,17 @@ export function CardReflectionScreen({
       >
         {/* ── Card ── */}
         <div style={{ animation: isSettled ? "card-float 7.2s ease-in-out infinite" : "none", marginBottom: isLarge ? "0" : "clamp(24px, 4vh, 40px)", transition: "margin-bottom 700ms cubic-bezier(0.4, 0, 0.2, 1)", flexShrink: 0 }}>
-          <div
+          <button
+            type="button"
+            aria-label={expanded ? "Reduce card" : "Enlarge card"}
+            aria-pressed={expanded}
+            disabled={!isSettled}
             ref={cardRef}
             className={isSettled ? "card-eye" : ""}
             onMouseMove={handleMouseMove}
             onMouseLeave={handleMouseLeave}
             onClick={() => isSettled && setExpanded(!expanded)}
-            style={{ width: cardW, height: cardH, perspective: "1200px", transition: "width 750ms cubic-bezier(0.4, 0, 0.2, 1), height 750ms cubic-bezier(0.4, 0, 0.2, 1)", cursor: isSettled ? undefined : "default" }}
+            style={{ display: "block", width: cardW, height: cardH, perspective: "1200px", transition: "width 750ms cubic-bezier(0.4, 0, 0.2, 1), height 750ms cubic-bezier(0.4, 0, 0.2, 1)", cursor: isSettled ? undefined : "default" }}
           >
             <div style={{ width: "100%", height: "100%", position: "relative", transformStyle: "preserve-3d", transform: cardTransform, transition: cardTransition }}>
               {/* Back face */}
@@ -212,21 +133,21 @@ export function CardReflectionScreen({
               {/* Front face */}
               <div style={{ position: "absolute", inset: 0, backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden", transform: "rotateY(180deg)", borderRadius: isLarge ? "16px" : "12px", overflow: "hidden", border: "2px solid #C9933A", boxShadow: "0 20px 80px rgba(0,0,0,0.7), 0 0 40px rgba(201,147,58,0.2)", background: cardImage ? "transparent" : "linear-gradient(160deg, #2A2A3C 0%, #1E1E30 50%, #2A2A3C 100%)", display: cardImage ? "block" : "flex", flexDirection: "column", alignItems: "center", justifyContent: "space-between", padding: cardImage ? "0" : "clamp(16px, 3vw, 28px)", transition: "border-radius 750ms cubic-bezier(0.4, 0, 0.2, 1)" }}>
                 {cardImage ? (
-                  <img src={cardImage} alt={card.name} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", userSelect: "none", pointerEvents: "none" }} draggable={false} />
+                  <img src={cardImage} alt={cardName} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", userSelect: "none", pointerEvents: "none" }} draggable={false} />
                 ) : (
                   <>
-                    <span style={{ fontFamily: "'Italiana', serif", fontSize: "clamp(18px, 3vw, 28px)", color: "#C9933A", letterSpacing: "0.15em" }}>{card.number}</span>
+                    <span style={{ fontFamily: "'Italiana', serif", fontSize: "clamp(18px, 3vw, 28px)", color: "#C9933A", letterSpacing: "0.15em" }}>{cardNumber}</span>
                     <div className="flex flex-col items-center gap-3">
                       <div style={{ width: "80%", height: "1px", background: "linear-gradient(90deg, transparent, #C9933A60, transparent)" }} />
                       <span className="animate-glow-pulse" style={{ color: "#C9933A", fontSize: "clamp(20px, 4vw, 32px)" }}>✦</span>
                       <div style={{ width: "80%", height: "1px", background: "linear-gradient(90deg, transparent, #C9933A60, transparent)" }} />
                     </div>
-                    <span style={{ fontFamily: "'Italiana', serif", fontSize: "clamp(14px, 2.5vw, 22px)", color: "#C9933A", textAlign: "center", letterSpacing: "0.12em" }}>{card.name}</span>
+                    <span style={{ fontFamily: "'Italiana', serif", fontSize: "clamp(14px, 2.5vw, 22px)", color: "#C9933A", textAlign: "center", letterSpacing: "0.12em" }}>{cardName}</span>
                   </>
                 )}
               </div>
             </div>
-          </div>
+          </button>
         </div>
 
         {/* ── Reflection content ── */}
@@ -242,7 +163,7 @@ export function CardReflectionScreen({
 
           <div className="flex flex-col items-center gap-3">
             <h2 className="reflection-card-name" style={{ fontFamily: "'Italiana', serif", fontSize: "clamp(22px, 4vw, 38px)", color: "#E8B96A", fontWeight: 400, letterSpacing: "0.06em", margin: 0, textAlign: "center" }}>
-              {card.name}
+              {cardName}
             </h2>
             <div style={{ color: "#C9933A", fontSize: "13px", letterSpacing: "0.4em", opacity: 0.7 }}>✦ ✦ ✦</div>
           </div>
@@ -252,14 +173,14 @@ export function CardReflectionScreen({
               Today's reflection
             </span>
             <span className="reflection-label-date" style={{ fontFamily: "'Raleway', sans-serif", fontSize: "10px", color: "rgba(160,156,192)", letterSpacing: "0.18em", textTransform: "uppercase", fontWeight: 300 }}>
-              {sign} · {formatTodayShort()}
+              {sign} · {date}
             </span>
           </div>
 
-          <div className="w-full text-center">
+          <div className="w-full text-center" aria-live="polite" aria-busy={isLoadingReflection}>
             {isLoadingReflection ? <Shimmer lines={4} /> : (
               <p className="reflection-text" style={{ fontFamily: "'Italiana', serif", fontSize: "clamp(16px, 2.5vw, 21px)", color: "#F0EEF8", lineHeight: 1.9, fontStyle: "italic", fontWeight: 400, margin: 0 }}>
-                {reflectionText}
+                {reflection}
               </p>
             )}
           </div>
@@ -272,10 +193,19 @@ export function CardReflectionScreen({
             </span>
             {isLoadingReflection ? <Shimmer lines={2} /> : (
               <p className="reflection-question-text" style={{ fontFamily: "'Raleway', sans-serif", fontSize: "clamp(14px, 2vw, 17px)", color: "rgba(240,238,248,0.75)", lineHeight: 1.85, fontStyle: "italic", fontWeight: 300, letterSpacing: "0.02em", margin: 0 }}>
-                {questionText}
+                {question}
               </p>
             )}
           </div>
+
+          {status === "fallback" && (
+            <p className="text-center text-sm text-[#CECBE0]" role="status">
+              Card-only reading.{" "}
+              <button type="button" className="underline underline-offset-4 text-[#E8B96A] cursor-pointer" onClick={onRetry}>
+                Retry personalized reading
+              </button>
+            </p>
+          )}
 
           <div className="flex flex-col items-center gap-2">
             <p className="reflection-footer-primary" style={{ fontFamily: "'Raleway', sans-serif", fontSize: "14px", color: "#A09CC0", letterSpacing: "0.1em", textAlign: "center", fontWeight: 300, margin: 0 }}>

@@ -1,4 +1,3 @@
-import { useEffect, useRef } from "react";
 import svgPaths from "../../imports/svg-kfcetp19nf";
 import imgNoiseTexture from "../../assets/noise-texture.png";
 import imgNoiseTexture1 from "../../assets/noise-texture-2.png";
@@ -11,6 +10,7 @@ interface Star {
   duration: number;
   delay: number;
   isSpark: boolean;
+  color: string;
 }
 
 function generateStars(count: number): Star[] {
@@ -22,6 +22,7 @@ function generateStars(count: number): Star[] {
     duration: Math.random() * 3 + 2,
     delay: Math.random() * 5,
     isSpark: Math.random() < 0.12,
+    color: Math.random() > 0.5 ? "#6B8AFF" : "#F0EEF8",
   }));
 }
 
@@ -31,6 +32,7 @@ export function Background() {
   return (
     <div
       className="fixed inset-0 overflow-hidden pointer-events-none"
+      aria-hidden="true"
       style={{ background: "#05040F", zIndex: 0 }}
     >
       {/* Deep base gradient */}
@@ -185,7 +187,7 @@ export function Background() {
                   width: `${star.size}px`,
                   height: `${star.size}px`,
                   borderRadius: "50%",
-                  background: Math.random() > 0.5 ? "#6B8AFF" : "#F0EEF8",
+                  background: star.color,
                   opacity: star.opacity,
                 }}
               />

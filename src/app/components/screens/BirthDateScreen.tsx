@@ -1,123 +1,42 @@
-import {
-  useRef,
-  useState,
-  useEffect,
-  KeyboardEvent,
-} from "react";
-import { getZodiacSign } from "../../data/zodiac";
+import { Fragment, useRef, useState, useEffect } from "react";
+import { getZodiacSign, isValidBirthday } from "../../data/zodiac";
 
 interface BirthDateScreenProps {
-  onComplete: (
-    sign: string,
-    day: number,
-    month: number,
-  ) => void;
+  onComplete: (sign: string) => void;
 }
 
-export function BirthDateScreen({
-  onComplete,
-}: BirthDateScreenProps) {
-  const [d1, setD1] = useState("");
-  const [d2, setD2] = useState("");
-  const [m1, setM1] = useState("");
-  const [m2, setM2] = useState("");
-  const [ready, setReady] = useState(false);
+const labels = ["Day, first digit", "Day, second digit", "Month, first digit", "Month, second digit"];
 
-  const d1Ref = useRef<HTMLInputElement>(null);
-  const d2Ref = useRef<HTMLInputElement>(null);
-  const m1Ref = useRef<HTMLInputElement>(null);
-  const m2Ref = useRef<HTMLInputElement>(null);
+export function BirthDateScreen({ onComplete }: BirthDateScreenProps) {
+  const [digits, setDigits] = useState(["", "", "", ""]);
+  const inputs = useRef<(HTMLInputElement | null)[]>([]);
+  const complete = digits.every(Boolean);
+  const day = Number(digits[0] + digits[1]);
+  const month = Number(digits[2] + digits[3]);
+  const ready = complete && isValidBirthday(day, month);
 
   useEffect(() => {
-    d1Ref.current?.focus();
-  }, []);
+    if (!ready) return;
+    const timer = setTimeout(() => onComplete(getZodiacSign(day, month)), 500);
+    return () => clearTimeout(timer);
+  }, [ready, day, month, onComplete]);
 
-  // Auto-advance when all 4 digits filled
-  useEffect(() => {
-    if (d1 && d2 && m1 && m2 && !ready) {
-      const day = parseInt(d1 + d2);
-      const month = parseInt(m1 + m2);
-      if (day >= 1 && day <= 31 && month >= 1 && month <= 12) {
-        setReady(true);
-        setTimeout(() => {
-          const sign = getZodiacSign(day, month);
-          onComplete(sign, day, month);
-        }, 500);
-      }
-    }
-  }, [d1, d2, m1, m2, ready, onComplete]);
-
-  const handleDigit =
-    (
-      setter: (v: string) => void,
-      nextRef?: React.RefObject<HTMLInputElement | null>,
-    ) =>
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const v = e.target.value.replace(/\D/g, "").slice(-1);
-      setter(v);
-      if (v && nextRef?.current) {
-        nextRef.current.focus();
-      }
-    };
-
-  const handleKeyDown =
-    (
-      setter: (v: string) => void,
-      currentVal: string,
-      prevRef?: React.RefObject<HTMLInputElement | null>,
-    ) =>
-    (e: KeyboardEvent<HTMLInputElement>) => {
-      if (
-        e.key === "Backspace" &&
-        !currentVal &&
-        prevRef?.current
-      ) {
-        prevRef.current.focus();
-      }
-    };
-
-  const inputStyle: React.CSSProperties = {
-    width: "60px",
-    height: "80px",
-    background: "rgba(0,0,0,0.32)",
-    backdropFilter: "blur(2px)",
-    border: "0.8px solid #C9933A55",
-    borderRadius: "8px",
-    textAlign: "center",
-    color: "#F0EEF8",
-    fontFamily: "'Italiana', serif",
-    fontSize: "36px",
-    fontWeight: 400,
-    outline: "none",
-    caretColor: "rgba(255,255,255,0.7)",
-    transition: "border-color 200ms",
-    MozAppearance: "textfield",
-  };
-
-  const inputFocusStyle = `
-    input[type=text]::-webkit-inner-spin-button,
-    input[type=text]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-    .digit-input::placeholder {
-      color: rgba(255,255,255,0.4);
-      font-family: 'Italiana', serif;
-      font-style: normal;
-      font-size: 36px;
-    }
-    .digit-input:focus {
-      border-color: #C9933A !important;
-      box-shadow: 0 0 0 1px rgba(255,255,255,0.08);
-    }
-  `;
+  function change(index: number, input: string) {
+    const next = digits.slice();
+    const numbers = input.replace(/\D/g, "").slice(0, 4 - index);
+    if (!numbers) next[index] = "";
+    for (let i = 0; i < numbers.length; i++) next[index + i] = numbers[i];
+    setDigits(next);
+    if (numbers) inputs.current[Math.min(index + numbers.length, 3)]?.focus();
+  }
 
   return (
     <div
-      className="flex flex-col items-center justify-center gap-8 px-6 text-center"
+      className="flex w-full flex-col items-center justify-center gap-8 px-6 text-center"
       style={{
         animation: "fade-in-up 1200ms ease-in-out forwards",
       }}
     >
-      <style>{inputFocusStyle}</style>
-
       <div className="flex flex-col items-center gap-3">
         <h2
           style={{
@@ -146,89 +65,43 @@ export function BirthDateScreen({
         </p>
       </div>
 
-      {/* Date inputs */}
-      <div className="flex items-center gap-3">
-        {/* Day */}
-        <input
-          ref={d1Ref}
-          type="text"
-          inputMode="numeric"
-          value={d1}
-          onChange={handleDigit(setD1, d2Ref)}
-          onKeyDown={handleKeyDown(setD1, d1)}
-          className="digit-input"
-          style={inputStyle}
-          maxLength={1}
-          placeholder="d"
-        />
-        <input
-          ref={d2Ref}
-          type="text"
-          inputMode="numeric"
-          value={d2}
-          onChange={handleDigit(setD2, m1Ref)}
-          onKeyDown={handleKeyDown(setD2, d2, d1Ref)}
-          className="digit-input"
-          style={inputStyle}
-          maxLength={1}
-          placeholder="d"
-        />
-
-        {/* Separator — plain white star, no glow */}
-        <span
-          style={{
-            color: "white",
-            fontSize: "20px",
-            fontFamily: "sans-serif",
-            lineHeight: 1,
-            opacity: 0.9,
-            userSelect: "none",
-          }}
-        >
-          ✦
-        </span>
-
-        {/* Month */}
-        <input
-          ref={m1Ref}
-          type="text"
-          inputMode="numeric"
-          value={m1}
-          onChange={handleDigit(setM1, m2Ref)}
-          onKeyDown={handleKeyDown(setM1, m1, d2Ref)}
-          className="digit-input"
-          style={inputStyle}
-          maxLength={1}
-          placeholder="m"
-        />
-        <input
-          ref={m2Ref}
-          type="text"
-          inputMode="numeric"
-          value={m2}
-          onChange={handleDigit(setM2)}
-          onKeyDown={handleKeyDown(setM2, m2, m1Ref)}
-          className="digit-input"
-          style={inputStyle}
-          maxLength={1}
-          placeholder="m"
-        />
+      <div className="birthday-inputs" role="group" aria-label="Day and month">
+        {digits.map((digit, index) => (
+          <Fragment key={index}>
+            {index === 2 && <span aria-hidden="true">✦</span>}
+            <input
+              ref={(input) => { inputs.current[index] = input; }}
+              aria-label={labels[index]}
+              aria-invalid={complete && !ready}
+              aria-describedby={complete && !ready ? "birthday-error" : undefined}
+              autoFocus={index === 0}
+              type="text"
+              inputMode="numeric"
+              autoComplete="off"
+              value={digit}
+              maxLength={1}
+              placeholder={index < 2 ? "d" : "m"}
+              onFocus={(event) => event.target.select()}
+              onChange={(event) => change(index, event.target.value)}
+              onPaste={(event) => {
+                event.preventDefault();
+                const text = event.clipboardData.getData("text");
+                if (/\d/.test(text)) change(index, text);
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Backspace" && !digit) inputs.current[index - 1]?.focus();
+              }}
+            />
+          </Fragment>
+        ))}
       </div>
-
-      {/* Ready indicator */}
-      <div
-        style={{
-          opacity: ready ? 1 : 0,
-          transition: "opacity 300ms",
-          color: "rgba(255,255,255,0.7)",
-          fontSize: "12px",
-          animation: ready
-            ? "twinkle 0.8s ease-in-out infinite"
-            : "none",
-        }}
-      >
-        ✦ ✦ ✦
-      </div>
+      {complete && !ready ? (
+        <p id="birthday-error" role="alert" className="text-sm text-[#E8B96A]">
+          Enter a valid day and month (DD MM).
+        </p>
+      ) : (
+        <span aria-hidden="true" className="birthday-ready" data-ready={ready}>✦ ✦ ✦</span>
+      )}
     </div>
   );
 }

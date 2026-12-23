@@ -14,7 +14,11 @@ export function ZodiacIcon({ sign, visible, onClick }: ZodiacIconProps) {
   const img = ZODIAC_IMAGES[sign];
 
   return (
-    <div
+    <button
+      type="button"
+      disabled={!visible}
+      aria-hidden={!visible}
+      aria-label={`Change sign (currently ${sign})`}
       className="screen-fade"
       style={{
         opacity: visible ? 1 : 0,
@@ -53,6 +57,6 @@ export function ZodiacIcon({ sign, visible, onClick }: ZodiacIconProps) {
           </span>
         )}
       </div>
-    </div>
+    </button>
   );
 }

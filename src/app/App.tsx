@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { Background } from "./components/Background";
 import { ZodiacIcon } from "./components/ZodiacIcon";
 import { HistoryOverlay } from "./components/HistoryOverlay";
@@ -9,9 +9,9 @@ import { ZodiacRevealScreen } from "./components/screens/ZodiacRevealScreen";
 import { TransitionDeckScreen } from "./components/screens/TransitionDeckScreen";
 import { DeckScreen } from "./components/screens/DeckScreen";
 import { CardReflectionScreen } from "./components/screens/CardReflectionScreen";
-import { MAJOR_ARCANA, TarotCard, ApiTarotCard } from "./data/cards";
-import { appendHistory, loadHistory } from "./data/history";
-import { getPlaceholderReflection, getPlaceholderQuestion } from "./data/reflections";
+import { MAJOR_ARCANA, type TarotCard } from "./data/cards";
+import { useDailyReading, useLocalDay } from "./hooks/useDailyReading";
+import { useSparkleTrail } from "./hooks/useSparkleTrail";
 
 type Screen =
   | "splash"
@@ -22,289 +22,110 @@ type Screen =
   | "deck"
   | "card-reflection";
 
-interface InitialAppState {
-  screen: Screen;
-  sign: string | null;
-  card: TarotCard | null;
-  isReturnVisit: boolean;
-  showZodiacIcon: boolean;
-}
-
-function computeInitialState(): InitialAppState {
-  const onboarded = localStorage.getItem("tarot_onboarded");
-  const sign = localStorage.getItem("tarot_sign");
-  const todayRaw = localStorage.getItem("tarot_today");
-  const today = new Date().toDateString();
-
-  if (!onboarded) {
-    return {
-      screen: "splash",
-      sign: null,
-      card: null,
-      isReturnVisit: false,
-      showZodiacIcon: false,
-    };
-  }
-
-  if (todayRaw) {
-    try {
-      const reading = JSON.parse(todayRaw) as { date: string; cardId: number };
-      if (reading.date === today) {
-        const card = MAJOR_ARCANA.find((c) => c.id === reading.cardId) ?? MAJOR_ARCANA[0];
-        return {
-          screen: "card-reflection",
-          sign,
-          card,
-          isReturnVisit: true,
-          showZodiacIcon: true,
-        };
-      } else {
-        localStorage.removeItem("tarot_today");
-      }
-    } catch {
-      localStorage.removeItem("tarot_today");
-    }
-  }
-
-  // Onboarded but no card today → show splash + welcome back flow
-  return {
-    screen: "splash",
-    sign,
-    card: null,
-    isReturnVisit: false,
-    showZodiacIcon: false,
-  };
-}
-
 export default function App() {
-  const [appState] = useState<InitialAppState>(computeInitialState);
-  const [screen, setScreen] = useState<Screen>(appState.screen);
-  const [visible, setVisible] = useState(true);
-  const [zodiacSign, setZodiacSign] = useState<string | null>(appState.sign);
-  const [drawnCard, setDrawnCard] = useState<TarotCard | null>(appState.card);
-  const isReturnVisit = useRef(appState.isReturnVisit);
-  const isReturningUser = useRef(appState.sign !== null && !appState.isReturnVisit);
-  const [showZodiacIcon, setShowZodiacIcon] = useState(appState.showZodiacIcon);
-  const [isChangingSign, setIsChangingSign] = useState(false);
-  const changeSignReturnScreen = useRef<Screen>("deck");
+  const day = useLocalDay();
+  useSparkleTrail();
+  return (
+    <div className="relative w-full" style={{ minHeight: "100vh", fontFamily: "'Raleway', sans-serif" }}>
+      <Background />
+      <DailyApp key={day} date={day} />
+    </div>
+  );
+}
+
+function DailyApp({ date }: { date: string }) {
+  const { sign, today, history, saved, draw, selectSign, retry } = useDailyReading(date);
+  const [screen, setScreen] = useState<Screen>(today ? "card-reflection" : "splash");
+  const [returnScreen, setReturnScreen] = useState<Screen | null>(null);
+  const [skipReveal, setSkipReveal] = useState(!!today);
   const [showHistory, setShowHistory] = useState(false);
-  const [hasHistory, setHasHistory] = useState(() => loadHistory().length > 0);
+  const [visible, setVisible] = useState(true);
+  const transition = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // ── External API state ───────────────────────────────────────────────────
-  const [apiTarotCards, setApiTarotCards] = useState<ApiTarotCard[] | null>(null);
-  const [horoscopeText, setHoroscopeText] = useState<string | null>(null);
-  const [tarotLoading, setTarotLoading] = useState(true);
-  const [horoscopeLoading, setHoroscopeLoading] = useState(appState.sign !== null);
-  const apiTarotLoading = tarotLoading || horoscopeLoading;
-
-  // Fetch Major Arcana card data once on mount
-  useEffect(() => {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 10_000);
-
-    fetch("/api/tarot", { signal: controller.signal })
-      .then((res) => res.json())
-      .then((data) => {
-        const d = data as { cards: ApiTarotCard[] };
-        if (Array.isArray(d?.cards)) setApiTarotCards(d.cards);
-      })
-      .catch(() => {})
-      .finally(() => { clearTimeout(timeout); setTarotLoading(false); });
-
-    return () => { controller.abort(); clearTimeout(timeout); };
+  useEffect(() => () => {
+    if (transition.current) clearTimeout(transition.current);
   }, []);
 
-  // Fetch daily horoscope whenever we know the user's sign
-  useEffect(() => {
-    if (!zodiacSign) return;
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 10_000);
-    setHoroscopeLoading(true);
-
-    fetch(`/api/horoscope?sign=${zodiacSign.toLowerCase()}`, { signal: controller.signal })
-      .then((res) => res.json())
-      .then((data) => {
-        const d = data as { data?: { horoscope?: string } };
-        setHoroscopeText(d?.data?.horoscope ?? "");
-      })
-      .catch(() => setHoroscopeText(""))
-      .finally(() => { clearTimeout(timeout); setHoroscopeLoading(false); });
-
-    return () => { controller.abort(); clearTimeout(timeout); };
-  }, [zodiacSign]);
-  // ─────────────────────────────────────────────────────────────────────────
-
   const navigateTo = useCallback((next: Screen) => {
+    if (transition.current) return;
     setVisible(false);
-    setTimeout(() => {
+    transition.current = setTimeout(() => {
+      transition.current = null;
       setScreen(next);
-      if (["transition-deck", "deck", "card-reflection"].includes(next)) {
-        setShowZodiacIcon(true);
-      }
       setVisible(true);
     }, 1200);
   }, []);
 
   const handleSplashComplete = useCallback(() => navigateTo("intro"), [navigateTo]);
-
-  const handleIntroComplete = useCallback(() => {
-    if (isReturningUser.current) {
-      navigateTo("deck");
-    } else {
-      navigateTo("birthdate");
-    }
-  }, [navigateTo]);
-
-  const handleBirthDateComplete = useCallback(
-    (sign: string, _day: number, _month: number) => {
-      localStorage.setItem("tarot_sign", sign);
-      localStorage.setItem("tarot_onboarded", "true");
-      if (isChangingSign) {
-        localStorage.removeItem("tarot_today");
-        setDrawnCard(null);
-        setIsChangingSign(false);
-        setHoroscopeText(null);
-        setHoroscopeLoading(false);
-      }
-      setZodiacSign(sign);
-      navigateTo("zodiac-reveal");
-    },
-    [navigateTo, isChangingSign]
-  );
-
+  const handleIntroComplete = useCallback(() => navigateTo(sign ? "deck" : "birthdate"), [navigateTo, sign]);
   const handleZodiacRevealComplete = useCallback(() => navigateTo("transition-deck"), [navigateTo]);
   const handleTransitionDeckComplete = useCallback(() => navigateTo("deck"), [navigateTo]);
 
-  const handleCardPicked = useCallback(
-    (card: TarotCard) => {
-      setDrawnCard(card);
-      if (zodiacSign && !isReturnVisit.current) {
-        const today = new Date().toDateString();
-        const entry = {
-          date: today,
-          cardId: card.id,
-          cardName: card.name,
-          cardNumber: card.number,
-          reflection: getPlaceholderReflection(card.name, zodiacSign),
-          question: getPlaceholderQuestion(card.name, zodiacSign),
-        };
-        localStorage.setItem("tarot_today", JSON.stringify({ date: today, cardId: card.id }));
-        appendHistory(entry);
-        setHasHistory(true);
-      }
+  const handleBirthDateComplete = useCallback((next: string) => {
+    if (transition.current) return;
+    setReturnScreen(null);
+    if (next === sign && today) {
+      setSkipReveal(true);
       navigateTo("card-reflection");
-    },
-    [navigateTo, zodiacSign]
-  );
+      return;
+    }
+    selectSign(next);
+    navigateTo("zodiac-reveal");
+  }, [sign, today, selectSign, navigateTo]);
 
-  const handleChangeSign = useCallback(() => {
-    changeSignReturnScreen.current = screen;
-    setIsChangingSign(true);
+  function handleCardPicked(card: TarotCard) {
+    if (transition.current) return;
+    draw(card);
+    setSkipReveal(false);
+    navigateTo("card-reflection");
+  }
+
+  function handleChangeSign() {
+    if (transition.current) return;
+    setReturnScreen(screen);
     navigateTo("birthdate");
-  }, [screen, navigateTo]);
+  }
 
-  const handleCancelChangeSign = useCallback(() => {
-    setIsChangingSign(false);
-    navigateTo(changeSignReturnScreen.current);
-  }, [navigateTo]);
+  function handleCancelChangeSign() {
+    if (!returnScreen || transition.current) return;
+    if (returnScreen === "card-reflection") setSkipReveal(true);
+    navigateTo(returnScreen);
+    setReturnScreen(null);
+  }
 
   const isReflection = screen === "card-reflection";
-  const showArchiveIcon = hasHistory && showZodiacIcon && screen !== "birthdate";
+  const showZodiacIcon = screen === "transition-deck" || screen === "deck" || isReflection;
+  const showArchiveIcon = history.length > 0 && showZodiacIcon;
 
-  // ── Mouse sparkle trail ──────────────────────────────────────────────────
-  useEffect(() => {
-    const COLORS = ["#C9933A", "#E8B96A", "#D4A855", "#F5D68A", "#A67C35"];
-    let lastSpawn = 0;
-
-    const onMove = (e: MouseEvent) => {
-      const now = Date.now();
-      if (now - lastSpawn < 60) return;
-      lastSpawn = now;
-
-      const size = Math.random() * 5 + 3;
-      const color = COLORS[Math.floor(Math.random() * COLORS.length)];
-      const half = size / 2;
-      const jitter = () => (Math.random() - 0.5) * 16;
-
-      const el = document.createElement("div");
-      el.style.cssText = [
-        "position:fixed",
-        `left:${e.clientX + jitter() - half}px`,
-        `top:${e.clientY + jitter() - half}px`,
-        `width:${size}px`,
-        `height:${size}px`,
-        "pointer-events:none",
-        "z-index:9999",
-        "animation:sparkle-trail 600ms ease-out forwards",
-      ].join(";");
-
-      el.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
-        <path d="M10 0 C10.45 6.2 13.8 9.55 20 10 C13.8 10.45 10.45 13.8 10 20 C9.55 13.8 6.2 10.45 0 10 C6.2 9.55 9.55 6.2 10 0 Z" fill="${color}"/>
-      </svg>`;
-
-      document.body.appendChild(el);
-      setTimeout(() => el.remove(), 640);
-    };
-
-    window.addEventListener("mousemove", onMove);
-    return () => window.removeEventListener("mousemove", onMove);
-  }, []);
-  // ─────────────────────────────────────────────────────────────────────────
-
-  const renderScreen = () => {
+  function renderScreen() {
     switch (screen) {
       case "splash":
         return <SplashScreen onComplete={handleSplashComplete} />;
       case "intro":
-        return (
-          <IntroScreen
-            onComplete={handleIntroComplete}
-            isReturning={isReturningUser.current}
-            sign={zodiacSign}
-          />
-        );
+        return <IntroScreen onComplete={handleIntroComplete} isReturning={!!sign} sign={sign} />;
       case "birthdate":
         return <BirthDateScreen onComplete={handleBirthDateComplete} />;
       case "zodiac-reveal":
-        return (
-          <ZodiacRevealScreen
-            sign={zodiacSign ?? "Leo"}
-            onComplete={handleZodiacRevealComplete}
-          />
-        );
+        return sign && <ZodiacRevealScreen sign={sign} onComplete={handleZodiacRevealComplete} />;
       case "transition-deck":
         return <TransitionDeckScreen onComplete={handleTransitionDeckComplete} />;
       case "deck":
         return <DeckScreen onCardPicked={handleCardPicked} availableCards={MAJOR_ARCANA} />;
       case "card-reflection":
-        return drawnCard ? (
-          <CardReflectionScreen
-            card={drawnCard}
-            sign={zodiacSign ?? ""}
-            isReturnVisit={isReturnVisit.current}
-            apiTarotCards={apiTarotCards}
-            horoscopeText={horoscopeText}
-            apiTarotLoading={apiTarotLoading}
-          />
-        ) : null;
-      default:
-        return null;
+        return today && (
+          <CardReflectionScreen reading={today} isReturnVisit={skipReveal} onRetry={retry} />
+        );
     }
-  };
+  }
 
   return (
-    <div
-      className="relative w-full"
-      style={{ minHeight: "100vh", fontFamily: "'Raleway', sans-serif" }}
-    >
-      <Background />
-
+    <>
       <div
         className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between"
         style={{ padding: "16px 24px", pointerEvents: "none" }}
       >
         <div style={{ pointerEvents: "auto" }}>
-          {isChangingSign && screen === "birthdate" ? (
+          {returnScreen && screen === "birthdate" ? (
             <button
               onClick={handleCancelChangeSign}
               style={{
@@ -324,10 +145,10 @@ export default function App() {
               ✕
             </button>
           ) : (
-            zodiacSign && (
+            sign && (
               <ZodiacIcon
-                sign={zodiacSign}
-                visible={showZodiacIcon}
+                sign={sign}
+                visible={showZodiacIcon && visible}
                 onClick={handleChangeSign}
               />
             )
@@ -337,6 +158,8 @@ export default function App() {
         <div style={{ pointerEvents: "auto" }}>
           <button
             onClick={() => setShowHistory(true)}
+            disabled={!showArchiveIcon || !visible}
+            aria-hidden={!showArchiveIcon}
             className="screen-fade"
             style={{
               background: "none",
@@ -368,7 +191,7 @@ export default function App() {
         </div>
       </div>
 
-      {showHistory && <HistoryOverlay onClose={() => setShowHistory(false)} />}
+      {showHistory && <HistoryOverlay entries={history} onClose={() => setShowHistory(false)} />}
 
       <div
         className={`relative z-10 w-full screen-fade ${
@@ -376,10 +199,15 @@ export default function App() {
             ? "flex flex-col items-center"
             : "min-h-screen flex items-center justify-center"
         }`}
-        style={{ opacity: visible ? 1 : 0, minHeight: "100vh" }}
+        style={{ opacity: visible ? 1 : 0, minHeight: "100vh", pointerEvents: visible ? "auto" : "none" }}
       >
         {renderScreen()}
+        {!saved && today && (
+          <p role="status" className="text-center px-6 pb-6 text-sm text-amber-200">
+            Storage is unavailable. This reading may disappear when you leave.
+          </p>
+        )}
       </div>
-    </div>
+    </>
   );
 }

@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { X } from "lucide-react";
-import { loadHistory, type HistoryEntry } from "../data/history";
+import type { HistoryEntry } from "../data/history";
 import { MAJOR_ARCANA } from "../data/cards";
 import { CARD_IMAGES } from "../data/cardImages";
 import imgCardBack from "../../assets/card-back.jpg";
@@ -8,10 +8,18 @@ import imgCardBack from "../../assets/card-back.jpg";
 type Tab = "readings" | "collection";
 
 function formatDate(raw: string): string {
-  try {
-    const d = new Date(raw);
-    return d.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
-  } catch { return raw; }
+  return new Date(raw).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+}
+
+// Native modal dialogs keep Tab and Escape inside the topmost open view.
+function useModal() {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current!;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
+  return ref;
 }
 
 interface GridCardProps {
@@ -23,38 +31,17 @@ interface GridCardProps {
 }
 
 function GridCard({ number, name, discovered, image, onClick }: GridCardProps) {
-  const [hovered, setHovered] = useState(false);
-  const isClickable = !!onClick && discovered;
-
+  if (!discovered) {
+    return (
+      <div className="collection-card undiscovered">
+        <img src={imgCardBack} alt="" />
+      </div>
+    );
+  }
   return (
-    <div style={{ width: "100%", aspectRatio: "3 / 5", position: "relative" }} onClick={isClickable ? onClick : undefined}>
-      {discovered ? (
-        <div
-          style={{ position: "absolute", inset: 0, borderRadius: "14px", overflow: "hidden", border: "1.5px solid #C9933A", background: "linear-gradient(160deg, #2A2A3C 0%, #1E1E30 50%, #2A2A3C 100%)", boxShadow: hovered && isClickable ? "0 0 28px rgba(201,147,58,0.45)" : "0 0 18px rgba(201,147,58,0.25)", cursor: isClickable ? "pointer" : "default", transform: hovered && isClickable ? "scale(1.04)" : "scale(1)", transition: "transform 180ms ease, box-shadow 180ms ease", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "space-between", padding: image ? "0" : "10px 6px" }}
-          onMouseEnter={() => setHovered(true)}
-          onMouseLeave={() => setHovered(false)}
-        >
-          {image ? (
-            <img src={image} alt={name} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
-          ) : (
-            <>
-              <span style={{ fontFamily: "'Italiana', serif", fontSize: "clamp(9px, 1.3vw, 12px)", color: "#C9933A", letterSpacing: "0.1em" }}>{number}</span>
-              <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "3px", width: "100%" }}>
-                <div style={{ width: "60%", height: "1px", background: "linear-gradient(90deg, transparent, rgba(201,147,58,0.5), transparent)" }} />
-                <span style={{ color: "#C9933A", fontSize: "10px", opacity: 0.65 }}>✦</span>
-                <div style={{ width: "60%", height: "1px", background: "linear-gradient(90deg, transparent, rgba(201,147,58,0.5), transparent)" }} />
-              </div>
-              <span style={{ fontFamily: "'Italiana', serif", fontSize: "clamp(7px, 1vw, 9px)", color: "#C9933A", textAlign: "center", letterSpacing: "0.08em", lineHeight: 1.25 }}>{name}</span>
-            </>
-          )}
-        </div>
-      ) : (
-        <div style={{ position: "absolute", inset: 0, borderRadius: "12px", overflow: "hidden", border: "1.5px solid rgba(201,147,58,0.10)" }}>
-          <img src={imgCardBack} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", borderRadius: "12px" }} />
-          <div style={{ position: "absolute", inset: 0, background: "rgba(5, 3, 18, 0.62)", borderRadius: "12px" }} />
-        </div>
-      )}
-    </div>
+    <button className="collection-card" type="button" onClick={onClick} aria-label={name}>
+      {image ? <img src={image} alt="" loading="lazy" /> : <span>{number} ✦ {name}</span>}
+    </button>
   );
 }
 
@@ -71,11 +58,7 @@ function CardModal({ number, name, image, onClose }: CardModalProps) {
   const [tiltY, setTiltY] = useState(0);
   const [moving, setMoving] = useState(false);
 
-  useEffect(() => {
-    const h = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    window.addEventListener("keydown", h);
-    return () => window.removeEventListener("keydown", h);
-  }, [onClose]);
+  const modal = useModal();
 
   const handleMouseMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
     if (!cardRef.current) return;
@@ -88,7 +71,7 @@ function CardModal({ number, name, image, onClose }: CardModalProps) {
   const handleMouseLeave = useCallback(() => { setTiltX(0); setTiltY(0); setMoving(false); }, []);
 
   return (
-    <div onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: 300, background: "rgba(0,0,0,0.75)", display: "flex", alignItems: "center", justifyContent: "center", animation: "fade-in-up 180ms ease-out forwards" }}>
+    <dialog ref={modal} aria-label={name} onCancel={(event) => { event.stopPropagation(); onClose(); }} onClick={onClose} className="archive-dialog" style={{ background: "rgba(0,0,0,0.75)", display: "flex", alignItems: "center", justifyContent: "center", animation: "fade-in-up 180ms ease-out forwards" }}>
       <div onClick={(e) => e.stopPropagation()} style={{ position: "relative", perspective: "1000px", display: "flex", flexDirection: "column", alignItems: "center", gap: "16px" }} onMouseMove={handleMouseMove} onMouseLeave={handleMouseLeave}>
         <div ref={cardRef} style={{ transform: `rotateX(${tiltX}deg) rotateY(${tiltY}deg)`, transition: moving ? "transform 80ms linear" : "transform 300ms ease-out", width: "clamp(200px, 38vw, 280px)", height: "clamp(333px, 63vw, 466px)", borderRadius: "12px", border: "2px solid #C9933A", overflow: "hidden", boxShadow: "0 12px 50px rgba(0,0,0,0.6), 0 0 30px rgba(201,147,58,0.2)", background: "linear-gradient(160deg, #2A2A3C 0%, #1E1E30 50%, #2A2A3C 100%)" }}>
           {image ? (
@@ -113,7 +96,7 @@ function CardModal({ number, name, image, onClose }: CardModalProps) {
           <X size={13} />
         </button>
       </div>
-    </div>
+    </dialog>
   );
 }
 
@@ -134,7 +117,7 @@ function ReadingsTab({ entries }: { entries: HistoryEntry[] }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "clamp(36px, 5.5vh, 54px)" }}>
       {sorted.map((entry, i) => (
-        <div key={`${entry.date}-${entry.cardId}-${i}`} style={{ display: "flex", flexDirection: "column", gap: "18px", maxWidth: "640px", width: "100%", margin: "0 auto" }}>
+        <div key={entry.date} style={{ display: "flex", flexDirection: "column", gap: "18px", maxWidth: "640px", width: "100%", margin: "0 auto" }}>
           <span className="history-date-label" style={{ fontFamily: "'Raleway', sans-serif", fontSize: "12px", color: "#C9933A", letterSpacing: "0.28em", textTransform: "uppercase", opacity: 0.58 }}>
             {formatDate(entry.date)}
           </span>
@@ -175,18 +158,8 @@ function CollectionTab({ discoveredIds }: { discoveredIds: Set<number> }) {
       {expandedCard && (
         <CardModal number={expandedCard.number} name={expandedCard.name} image={expandedCard.image} onClose={() => setExpandedCard(null)} />
       )}
-      <style>{`
-        .arcana-grid {
-          display: grid;
-          grid-template-columns: repeat(2, 1fr);
-          gap: clamp(8px, 1.8vw, 14px);
-        }
-        @media (min-width: 480px)  { .arcana-grid { grid-template-columns: repeat(3, 1fr); } }
-        @media (min-width: 640px)  { .arcana-grid { grid-template-columns: repeat(4, 1fr); } }
-        @media (min-width: 820px)  { .arcana-grid { grid-template-columns: repeat(5, 1fr); } }
-      `}</style>
       <p className="collection-counter" style={{ fontFamily: "'Raleway', sans-serif", fontSize: "10px", color: "#A09CC0", letterSpacing: "0.22em", textAlign: "center", fontWeight: 300, margin: 0, textTransform: "uppercase" }}>
-        {count} of 22 arcana discovered
+        {count} of {MAJOR_ARCANA.length} arcana discovered
       </p>
       <div className="arcana-grid">
         {MAJOR_ARCANA.map((card) => {
@@ -201,22 +174,23 @@ function CollectionTab({ discoveredIds }: { discoveredIds: Set<number> }) {
   );
 }
 
-export function HistoryOverlay({ onClose }: { onClose: () => void }) {
+interface HistoryOverlayProps {
+  entries: HistoryEntry[];
+  onClose: () => void;
+}
+
+export function HistoryOverlay({ entries, onClose }: HistoryOverlayProps) {
   const [tab, setTab] = useState<Tab>("readings");
-  const entries       = loadHistory();
   const discoveredIds = new Set(entries.map((e) => e.cardId));
 
-  useEffect(() => {
-    const h = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    window.addEventListener("keydown", h);
-    return () => window.removeEventListener("keydown", h);
-  }, [onClose]);
+  const modal = useModal();
 
   const tabBtn = (t: Tab, label: string) => {
     const active = tab === t;
     return (
       <button
         className="history-tab-btn"
+        aria-pressed={active}
         onClick={() => setTab(t)}
         style={{ fontFamily: "'Raleway', sans-serif", fontSize: "12px", color: active ? "#C9933A" : "rgba(160,156,192,0.4)", letterSpacing: "0.28em", textTransform: "uppercase" as const, fontWeight: active ? 500 : 300, background: "none", border: "none", borderBottom: active ? "1px solid rgba(201,147,58,0.55)" : "1px solid transparent", cursor: "pointer", padding: "0 2px 10px", transition: "color 200ms, border-color 200ms" }}
       >
@@ -226,7 +200,7 @@ export function HistoryOverlay({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <div style={{ position: "fixed", inset: 0, zIndex: 200, background: "rgba(13,11,42,0.95)", backdropFilter: "blur(18px)", display: "flex", flexDirection: "column", animation: "fade-in-up 320ms ease-out forwards" }}>
+    <dialog ref={modal} aria-label="Reading archive" onCancel={onClose} className="archive-dialog" style={{ background: "rgba(13,11,42,0.95)", backdropFilter: "blur(18px)", display: "flex", flexDirection: "column", animation: "fade-in-up 320ms ease-out forwards" }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "clamp(22px, 4vh, 40px) clamp(20px, 6vw, 56px) 0", flexShrink: 0 }}>
         <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
           <span style={{ fontSize: "20px", color: "#C9933A", lineHeight: 1, fontFamily: "serif" }}>☽</span>
@@ -243,6 +217,6 @@ export function HistoryOverlay({ onClose }: { onClose: () => void }) {
       <div style={{ flex: 1, overflowY: "auto", padding: "clamp(22px, 3.5vh, 38px) clamp(20px, 6vw, 56px) clamp(48px, 8vh, 72px)" }}>
         {tab === "readings" ? <ReadingsTab entries={entries} /> : <CollectionTab discoveredIds={discoveredIds} />}
       </div>
-    </div>
+    </dialog>
   );
 }

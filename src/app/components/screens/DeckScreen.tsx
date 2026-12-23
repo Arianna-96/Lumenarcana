@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect, useRef } from "react";
-import { TarotCard } from "../../data/cards";
+import type { TarotCard } from "../../data/cards";
 import imgCardBack from "../../../assets/card-back.jpg";
 
 interface DeckScreenProps {
@@ -8,8 +8,6 @@ interface DeckScreenProps {
 }
 
 type CT = { x: number; y: number; rotate: number; scale: number; zIndex: number };
-
-const L = 10;
 
 const REST: CT[] = [
   { x:  3, y: -6,  rotate: -2.5, scale: 1.000, zIndex: 10 },
@@ -51,19 +49,6 @@ const SHUFFLE: CT[][] = [
   ],
 ];
 
-const SCATTER: Omit<CT, "zIndex">[] = [
-  { x:  3, y: -6,  rotate: -2.5, scale: 1.000 },
-  { x: -8, y:  4,  rotate: -6.0, scale: 0.994 },
-  { x:  7, y: -2,  rotate:  4.5, scale: 0.988 },
-  { x: -4, y:  8,  rotate: -8.0, scale: 0.982 },
-  { x:  9, y:  1,  rotate:  3.0, scale: 0.976 },
-  { x: -7, y:  6,  rotate: -3.5, scale: 0.970 },
-  { x:  5, y: -4,  rotate:  7.0, scale: 0.964 },
-  { x: -2, y:  9,  rotate: -5.5, scale: 0.958 },
-  { x:  6, y:  3,  rotate:  2.0, scale: 0.952 },
-  { x: -5, y: -1,  rotate: -7.5, scale: 0.946 },
-];
-
 const FLOAT_PARAMS = [
   { duration: "3.8s", delay: "0.0s", ampY: 5, ampR:  0.4 },
   { duration: "4.4s", delay: "0.6s", ampY: 4, ampR: -0.5 },
@@ -78,7 +63,6 @@ const FLOAT_PARAMS = [
 ];
 
 const SHADOW_SOFT = "0 2px 20px rgba(0,0,0,0.18)";
-const SHADOW_PICK = "0 2px 20px rgba(0,0,0,0.18)";
 
 export function DeckScreen({ onCardPicked, availableCards }: DeckScreenProps) {
   const [isHovered, setIsHovered]         = useState(false);
@@ -87,6 +71,12 @@ export function DeckScreen({ onCardPicked, availableCards }: DeckScreenProps) {
   const [selectedLayer, setSelectedLayer] = useState<number | null>(null);
   const intervalRef   = useRef<ReturnType<typeof setInterval> | null>(null);
   const touchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pickTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => {
+    if (touchTimerRef.current) clearTimeout(touchTimerRef.current);
+    if (pickTimer.current) clearTimeout(pickTimer.current);
+  }, []);
 
   useEffect(() => {
     if (isHovered && !isClicked) {
@@ -132,16 +122,16 @@ export function DeckScreen({ onCardPicked, availableCards }: DeckScreenProps) {
     setIsHovered(false);
     if (intervalRef.current) clearInterval(intervalRef.current);
     if (touchTimerRef.current) clearTimeout(touchTimerRef.current);
-    const sl   = Math.floor(Math.random() * L);
+    const sl   = Math.floor(Math.random() * REST.length);
     const card = availableCards[Math.floor(Math.random() * availableCards.length)] ?? availableCards[0];
     setSelectedLayer(sl);
-    setTimeout(() => { if (card) onCardPicked(card); }, 900);
+    pickTimer.current = setTimeout(() => { if (card) onCardPicked(card); }, 900);
   }, [isClicked, availableCards, onCardPicked]);
 
   const getTransform = (i: number): CT => {
     if (isClicked) {
       if (i === selectedLayer) return { x: 0, y: -110, rotate: 0, scale: 1.06, zIndex: 20 };
-      return { ...SCATTER[i], zIndex: L - i };
+      return REST[i];
     }
     if (isHovered) return SHUFFLE[phaseIdx][i];
     return REST[i];
@@ -185,8 +175,11 @@ export function DeckScreen({ onCardPicked, availableCards }: DeckScreenProps) {
             zIndex: 0,
           }} />
 
-          <div
-            className="relative select-none cursor-pointer"
+          <button
+            type="button"
+            aria-label="Draw today's card"
+            disabled={isClicked}
+            className="relative block select-none cursor-pointer"
             style={{ width: cardW, height: cardH, overflow: "visible", zIndex: 1 }}
             onMouseEnter={handleHover}
             onMouseLeave={handleLeave}
@@ -195,8 +188,8 @@ export function DeckScreen({ onCardPicked, availableCards }: DeckScreenProps) {
             onTouchEnd={handleTouchEnd}
             onTouchCancel={handleTouchEnd}
           >
-            {Array.from({ length: L }, (_, ri) => {
-              const i          = L - 1 - ri;
+            {Array.from({ length: REST.length }, (_, ri) => {
+              const i          = REST.length - 1 - ri;
               const t          = getTransform(i);
               const isSelected = isClicked && i === selectedLayer;
               const fp         = FLOAT_PARAMS[i];
@@ -216,15 +209,14 @@ export function DeckScreen({ onCardPicked, availableCards }: DeckScreenProps) {
                     transition: isClicked
                       ? "transform 900ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 600ms ease-in-out"
                       : "transform 950ms cubic-bezier(0.16, 1, 0.3, 1)",
-                    boxShadow: isSelected ? SHADOW_PICK : SHADOW_SOFT,
+                    boxShadow: SHADOW_SOFT,
                   }}
                 >
                   <div style={{
                     width: "100%", height: "100%",
                     borderRadius: 18, overflow: "hidden",
-                    // @ts-ignore
-                    "--amp-y": `${fp.ampY}px`,
-                    "--amp-r": `${fp.ampR}deg`,
+                    ["--amp-y" as string]: `${fp.ampY}px`,
+                    ["--amp-r" as string]: `${fp.ampR}deg`,
                     animation: isFloating
                       ? `card-float-y ${fp.duration} ${fp.delay} ease-in-out infinite`
                       : "none",
@@ -244,7 +236,7 @@ export function DeckScreen({ onCardPicked, availableCards }: DeckScreenProps) {
                 </div>
               );
             })}
-          </div>
+          </button>
         </div>
 
         <div style={{

@@ -19,6 +19,16 @@ export const ZODIAC_SIGNS: Record<string, ZodiacInfo> = {
   Pisces: { name: "Pisces", glyph: "♓", article: "a" },
 };
 
+export function isSign(sign: unknown): sign is string {
+  return typeof sign === "string" && Object.hasOwn(ZODIAC_SIGNS, sign);
+}
+
+// Only month and day are collected, so February 29 is a valid birthday.
+export function isValidBirthday(day: number, month: number) {
+  const days = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  return Number.isInteger(day) && Number.isInteger(month) && day >= 1 && day <= days[month - 1];
+}
+
 export function getZodiacSign(day: number, month: number): string {
   if ((month === 3 && day >= 21) || (month === 4 && day <= 19)) return "Aries";
   if ((month === 4 && day >= 20) || (month === 5 && day <= 20)) return "Taurus";
