@@ -23,7 +23,6 @@ import imgChariot       from "../../assets/tarot-chariot.jpg";
 
 /**
  * Maps a card id (matching MAJOR_ARCANA[n].id) to its illustration asset.
- * Cards without an entry fall back to the procedural design in CardReflectionScreen.
  */
 export const CARD_IMAGES: Record<number, string> = {
   0:  imgFool,           // The Fool           — 0
