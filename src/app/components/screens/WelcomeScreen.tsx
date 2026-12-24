@@ -18,7 +18,7 @@ export function WelcomeScreen({ date, onBegin }: { date: string; onBegin: () => 
         <DateLabel date={date} />
         <h1>Your daily<br />tarot reading</h1>
         <p className="intro">A quiet ritual for those who want to look inward.</p>
-        <PrimaryAction onClick={onBegin}>Begin your reading</PrimaryAction>
+        <PrimaryAction showDeck onClick={onBegin}>Begin your reading</PrimaryAction>
       </div>
     </div>
   );

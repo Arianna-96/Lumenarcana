@@ -158,41 +158,41 @@ h1, h2, .card-title, .question {
 }
 
 .primary {
-  position: relative;
+  --action-fill: #dcd4fa;
   justify-content: center;
-  gap: 24px;
-  padding: 0 26px;
+  gap: 12px;
+  padding: 0 24px;
+  min-width: 10rem;
   min-height: 54px;
-  border-radius: 2px;
+  border-radius: 9px;
   color: var(--ink);
-  background-color: #efdab4;
+  background-color: var(--action-fill);
   font-size: 1rem;
   font-weight: 600;
-  letter-spacing: .018em;
+  letter-spacing: -.01em;
+  line-height: 1.35;
 }
 
-.primary::before {
-  content: "";
-  position: absolute;
-  inset: 4px;
-  border: 1px solid rgb(76 49 24 / 42%);
-  pointer-events: none;
-}
+.deck-mark { --spread-angle: 24deg; }
+.deck-mark rect { transform-origin: 13px 18px; }
+.deck-mark rect:first-child { transform: rotate(calc(-1 * var(--spread-angle))); }
+.deck-mark rect:nth-child(2) { transform: rotate(var(--spread-angle)); }
 
 .primary:disabled {
+  --action-fill: #37334f;
   opacity: 1;
-  background-color: #a7a0ad;
-  color: #393244;
+  color: #bcb7d3;
 }
+
 .warning { color: var(--gold); text-align: center; padding-bottom: 1rem; }
 
 @media (hover: hover) {
-  .primary:enabled:hover { background-color: #faebcd; }
+  .primary:enabled:hover { --action-fill: #eee9ff; }
   .text-action:hover, nav button:hover { color: var(--paper); }
   .sign-button:hover { background-color: #efc58521; }
 }
 
-.primary:enabled:active { background-color: #e4c58e; }
+.primary:enabled:active { --action-fill: #c7b9f4; }
 
 @media (max-width: 760px) {
   .masthead { min-height: 74px; gap: 4px; }
@@ -201,7 +201,7 @@ h1, h2, .card-title, .question {
   .wordmark.compact span { position: absolute; clip-path: inset(50%); }
   nav { gap: clamp(12px, 4.8vw, 28px); }
   nav button, .text-action { font-size: clamp(.78rem, 3.5vw, .89rem); }
-  .primary { min-height: 51px; padding-inline: 22px; gap: 20px; font-size: .95rem; }
+  .primary { min-height: 52px; padding-inline: 22px; }
   .phases { padding: 8px 0 24px; }
   .phases svg { width: 112px; }
   .phases::before, .phases::after { width: 48px; }
