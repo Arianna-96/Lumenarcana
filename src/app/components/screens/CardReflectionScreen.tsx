@@ -1,10 +1,12 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useRef, useState, type KeyboardEvent } from "react";
 import { Maximize2, Moon, RotateCw } from "lucide-react";
-import { CARD_IMAGES } from "../../data/cardImages";
+import { CARD_GUIDE } from "../../data/cardGuide";
 import { findCard } from "../../data/cards";
 import type { Reading } from "../../data/history";
-import { CelestialFrame, DateLabel } from "../Celestial";
+import { readingParagraphs } from "../../data/readingParagraphs";
+import { DateLabel } from "../Celestial";
 import { CardModal } from "../Modal";
+import { ReadingArtwork } from "../ReadingArtwork";
 
 interface CardReflectionScreenProps {
   reading: Reading;
@@ -12,62 +14,97 @@ interface CardReflectionScreenProps {
   onRetry: () => void;
 }
 
+const tabs = ["Today’s reading", "Card meaning"] as const;
+
+function Highlight({ label, text }: { label: string; text: string }) {
+  return (
+    <div className="reading-highlight">
+      <h2 className="eyebrow"><span aria-hidden="true">✦</span>{label}</h2>
+      <p className="question">{text}</p>
+    </div>
+  );
+}
+
+function DailyReflection({ reading, onRetry }: Pick<CardReflectionScreenProps, "reading" | "onRetry">) {
+  if (reading.status === "pending") {
+    return (
+      <div className="reading-pending">
+        <span aria-hidden="true">✦</span>
+        <p>Preparing your reading with today’s {reading.sign} horoscope…</p>
+      </div>
+    );
+  }
+  return (
+    <>
+      {readingParagraphs(reading.reflection).map((text, index) => (
+        <p className="reflection" key={index}>{text}</p>
+      ))}
+      <Highlight label="A question for you" text={reading.question} />
+      {reading.status === "fallback" ? (
+        <div className="fallback">
+          <p>Personalization is unavailable. You’re seeing a reflection based on your card alone.</p>
+          <button className="text-action" onClick={onRetry}>
+            <RotateCw size={15} aria-hidden="true" /> Retry personalized reading
+          </button>
+        </div>
+      ) : (
+        <p className="tomorrow"><Moon size={16} aria-hidden="true" /> A new card awaits tomorrow.</p>
+      )}
+    </>
+  );
+}
+
 export function CardReflectionScreen({ reading, origin, onRetry }: CardReflectionScreenProps) {
   const [expanded, setExpanded] = useState(false);
+  const [active, setActive] = useState(0);
+  const tabList = useRef<HTMLDivElement>(null);
   const card = findCard(reading.cardId)!;
-  const pending = reading.status === "pending";
-  const artwork = useRef<HTMLButtonElement>(null);
+  const guide = CARD_GUIDE[card.id];
 
-  useLayoutEffect(() => {
-    const node = artwork.current;
-    if (!origin || !node?.animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const target = node.getBoundingClientRect();
-    const dx = origin.left + origin.width / 2 - (target.left + target.width / 2);
-    // The new reading opens at the top even if the fan was scrolled.
-    const dy = origin.top + origin.height / 2 - (target.top + window.scrollY + target.height / 2);
-    const scale = origin.width / node.offsetWidth;
-    const flight = node.animate([
-      { transform: `translate(${dx}px, ${dy}px) scale(${scale})` },
-      { transform: "rotate(-5deg)" },
-    ], { duration: 840, easing: "cubic-bezier(.36,.03,.18,1)" });
-    return () => flight.cancel();
-  }, [origin]);
+  function switchTab(event: KeyboardEvent<HTMLButtonElement>) {
+    let next: number;
+    switch (event.key) {
+      case "Home": next = 0; break;
+      case "End": next = tabs.length - 1; break;
+      case "ArrowLeft": next = (active + tabs.length - 1) % tabs.length; break;
+      case "ArrowRight": next = (active + 1) % tabs.length; break;
+      default: return;
+    }
+    event.preventDefault();
+    setActive(next);
+    tabList.current?.querySelectorAll("button")[next].focus({ preventScroll: true });
+  }
 
   return (
-    <div className={origin ? "spread reading reveal" : "spread reading"}>
-      <CelestialFrame>
-        <button ref={artwork} className="drawn-card" aria-label={`Enlarge ${card.name}`} aria-haspopup="dialog"
-          onClick={() => setExpanded(true)}>
-          <span className="turn">
-            <img className="arcana" src={CARD_IMAGES[card.id]} alt={card.name} />
-          </span>
-          <span className="zoom"><Maximize2 size={16} /></span>
-        </button>
-      </CelestialFrame>
-      <article className="copy">
+    <div className={origin ? "reading reveal" : "reading"}>
+      <ReadingArtwork card={card} origin={origin} onEnlarge={() => setExpanded(true)} />
+      <article className="reading-copy" aria-labelledby="card-name">
         <DateLabel date={reading.date} sign={reading.sign} />
-        <h1>{card.name}</h1>
-        <div aria-live="polite" aria-atomic="true">
-          {pending ? (
-            <p className="pending">Preparing your reflection…</p>
-          ) : (
-            <>
-              <p className="reflection">{reading.reflection}</p>
-              <div className="rule" aria-hidden="true">✦</div>
-              <p className="question">{reading.question}</p>
-            </>
-          )}
+        <h1 id="card-name" data-long={card.name.length > 14}>{card.name}</h1>
+        <div className="reading-tabs" role="tablist" aria-label="About your card" ref={tabList}>
+          {tabs.map((tab, index) => (
+            <button type="button" key={tab} role="tab" id={`tab-${index}`} aria-selected={index === active}
+              tabIndex={index === active ? 0 : -1} aria-controls={`panel-${index}`}
+              onClick={() => setActive(index)} onKeyDown={switchTab}>
+              {tab}
+            </button>
+          ))}
         </div>
-        {reading.status === "fallback" ? (
-          <div className="fallback">
-            <p role="status">Personalization is unavailable. You’re seeing the card’s own meaning.</p>
-            <button className="text-action" onClick={onRetry}>
-              <RotateCw size={15} /> Retry personalized reading
+        <div role="tabpanel" id="panel-0" aria-labelledby="tab-0" tabIndex={0} hidden={active !== 0}>
+          <div aria-live="polite" aria-atomic="true">
+            <DailyReflection reading={reading} onRetry={onRetry} />
+          </div>
+        </div>
+        <div role="tabpanel" id="panel-1" aria-labelledby="tab-1" tabIndex={0} hidden={active !== 1}>
+          <p className="reflection">{guide.meaning}</p>
+          <Highlight label={guide.symbol} text={guide.detail} />
+          <div className="card-caption">
+            <p className="arcana-number">Major Arcana <span aria-hidden="true">✦</span> {card.number}</p>
+            <button type="button" className="text-action" aria-haspopup="dialog" onClick={() => setExpanded(true)}>
+              <Maximize2 size={15} aria-hidden="true" /> View artwork
             </button>
           </div>
-        ) : !pending && (
-          <p className="tomorrow"><Moon size={16} /> Come back tomorrow for a new card.</p>
-        )}
+        </div>
       </article>
       {expanded && <CardModal card={card} onClose={() => setExpanded(false)} />}
     </div>

@@ -2,7 +2,6 @@
   .copy, .archive, .dialog-content, .zodiac-wheel img { animation: arrive .55s var(--ease) both; }
   .celestial { animation: appear .5s ease-out both; }
   .welcome .left-card, .welcome .right-card { animation: unfold .95s var(--ease) both; }
-  .reveal .celestial { animation: none; }
   .reveal .turn { animation: turn-card .94s .08s cubic-bezier(.38,.04,.22,1) both; }
   .reveal .turn::after {
     content: "";
@@ -13,9 +12,6 @@
     transform: rotateY(180deg);
     backface-visibility: hidden;
   }
-  .reveal .copy, .reveal .zoom { animation: arrive .58s .68s var(--ease) both; }
-  .reveal .orbits { animation: appear .7s ease-out both; }
-  .pending { animation: breathe 1.4s ease-in-out infinite alternate; }
 }
 
 @keyframes arrive {

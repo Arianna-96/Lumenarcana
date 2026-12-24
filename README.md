@@ -26,6 +26,7 @@ Run `pnpm check` for the TypeScript checks, regression tests and production buil
 - The browser calculates the zodiac sign from day and month. It saves the sign, the daily draw and history in local storage. Birth dates are neither stored nor sent to the server.
 - Card IDs 0–21 identify the illustrations, locally written readings and prompts. Keep these IDs stable so older archives remain readable.
 - After a draw, the client sends only `sign` and `cardId` to `POST /api/reflection`. The Vercel function fetches the daily horoscope and requests a reflection and question from Groq. It checks the response before returning it.
+- “Today’s reading” presents the daily reflection and question. “Card meaning” reads from the local illustration notes in `src/app/data/cardGuide.ts`, keyed by card ID. Switching views does not draw again, make another request, or change the saved text.
 - A saved reading opens without waiting for the network. A new draw falls back to the card's local text if the services are unavailable. Retrying personalization keeps the same card.
 - A new local day allows another draw. Changing to a different sign allows a replacement draw, which replaces only that day's archive entry.
 

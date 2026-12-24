@@ -134,7 +134,7 @@ main { flex: 1; display: flex; flex-direction: column; }
   padding: 14px 0 clamp(26px, 5vh, 60px);
 }
 
-.phases::before, .phases::after, .rule::after {
+.phases::before, .phases::after {
   content: "";
   width: 80px;
   height: 1px;
