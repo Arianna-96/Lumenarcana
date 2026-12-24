@@ -158,10 +158,12 @@ h1, h2, .card-title, .question {
 }
 
 .primary {
-  --action-fill: #dcd4fa;
+  --action-fill: #ffdf71;
+  --icon-inset: 15px;
+  position: relative;
   justify-content: center;
-  gap: 12px;
-  padding: 0 24px;
+  /* Mirror the icon space so the label stays on the button's centerline. */
+  padding: 0 calc(var(--icon-inset) + 18px + 10px);
   min-width: 10rem;
   min-height: 54px;
   border-radius: 9px;
@@ -173,7 +175,11 @@ h1, h2, .card-title, .question {
   line-height: 1.35;
 }
 
-.deck-mark { --spread-angle: 24deg; }
+.deck-mark {
+  --spread-angle: 24deg;
+  position: absolute;
+  inset-inline-end: var(--icon-inset);
+}
 .deck-mark rect { transform-origin: 13px 18px; }
 .deck-mark rect:first-child { transform: rotate(calc(-1 * var(--spread-angle))); }
 .deck-mark rect:nth-child(2) { transform: rotate(var(--spread-angle)); }
@@ -187,12 +193,12 @@ h1, h2, .card-title, .question {
 .warning { color: var(--gold); text-align: center; padding-bottom: 1rem; }
 
 @media (hover: hover) {
-  .primary:enabled:hover { --action-fill: #eee9ff; }
+  .primary:enabled:hover { --action-fill: #ffe893; }
   .text-action:hover, nav button:hover { color: var(--paper); }
   .sign-button:hover { background-color: #efc58521; }
 }
 
-.primary:enabled:active { --action-fill: #c7b9f4; }
+.primary:enabled:active { --action-fill: #f3cb4d; }
 
 @media (max-width: 760px) {
   .masthead { min-height: 74px; gap: 4px; }
@@ -201,7 +207,7 @@ h1, h2, .card-title, .question {
   .wordmark.compact span { position: absolute; clip-path: inset(50%); }
   nav { gap: clamp(12px, 4.8vw, 28px); }
   nav button, .text-action { font-size: clamp(.78rem, 3.5vw, .89rem); }
-  .primary { min-height: 52px; padding-inline: 22px; }
+  .primary { min-height: 52px; --icon-inset: 13px; }
   .phases { padding: 8px 0 24px; }
   .phases svg { width: 112px; }
   .phases::before, .phases::after { width: 48px; }

@@ -7,8 +7,8 @@ type PrimaryActionProps = Pick<ComponentProps<"button">, "type" | "onClick" | "d
 
 function DeckMark() {
   return (
-    <svg className="deck-mark" width="26" height="24" viewBox="0 0 26 24" aria-hidden="true"
-      stroke="currentColor" fill="var(--action-fill)" strokeWidth="1.5">
+    <svg className="deck-mark" width="18" height="18" viewBox="0 0 26 24" aria-hidden="true"
+      stroke="currentColor" fill="var(--action-fill)" strokeWidth="1.85">
       <rect x="7.5" y="4" width="11" height="15" rx="1.6" />
       <rect x="7.5" y="4" width="11" height="15" rx="1.6" />
       <rect x="6.5" y="2.5" width="13" height="19" rx="2" />
@@ -20,8 +20,8 @@ function DeckMark() {
 export function PrimaryAction({ children, type = "button", showDeck, ...props }: PrimaryActionProps) {
   return (
     <button className="primary" type={type} {...props}>
+      <span>{children}</span>
       {showDeck && <DeckMark />}
-      {children}
     </button>
   );
 }
