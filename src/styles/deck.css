@@ -62,6 +62,19 @@ body:has(.ritual) .sky pattern path { display: none; }
   bottom: calc(var(--card-width) * .045);
 }
 
+.shuffle-surface {
+  position: absolute;
+  width: calc(var(--card-width) * 1.4);
+  aspect-ratio: 2 / 3;
+  touch-action: manipulation;
+}
+
+.ritual[data-phase="stacked"] .ritual-card {
+  transform: translate(calc(var(--i) * 5%), calc(var(--depth) * 2%))
+    rotate(calc(var(--i) * 4.5deg)) scale(1.13);
+}
+.ritual[data-phase="stacked"] .deck-sky { transform: scaleX(.8); }
+
 /* Placement, shuffling and lifting use separate layers so the hit areas stay put. */
 .ritual-card {
   position: absolute;
@@ -76,7 +89,7 @@ body:has(.ritual) .sky pattern path { display: none; }
   transition: none;
 }
 
-.ritual-card:disabled { opacity: 1; }
+.ritual-card:disabled { opacity: 1; pointer-events: none; }
 .packet, .card-lift {
   display: block;
   width: 100%;
@@ -140,6 +153,7 @@ body:has(.ritual) .sky pattern path { display: none; }
   user-select: none;
   -webkit-touch-callout: none;
 }
+.ritual-actions .primary[aria-describedby="shuffle-tip"] { min-width: min(100%, 15.75rem); }
 .ritual-actions .primary[aria-disabled="true"] { cursor: progress; }
 .ritual-actions .shuffle-tip, .ritual-actions .text-action {
   min-height: 44px;
@@ -149,13 +163,15 @@ body:has(.ritual) .sky pattern path { display: none; }
 }
 
 .shuffle-tip { color: var(--muted); }
-.shuffle-tip span + span { display: none; }
+.ritual-actions .hold-label { display: flex; align-items: center; gap: 9px; }
+.ritual-actions .tap-label { display: none; }
+.release-hint { color: var(--gold); }
 .ritual-actions .text-action { color: var(--gold); }
 .card-preload { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  .shuffle-tip span:first-child { display: none; }
-  .shuffle-tip span + span { display: inline; }
+  .ritual-actions .hold-label { display: none; }
+  .ritual-actions .tap-label { display: inline; }
 }
 
 @media (max-width: 760px) {
@@ -169,6 +185,12 @@ body:has(.ritual) .sky pattern path { display: none; }
   .ritual-intro > p:last-child span { display: block; }
   .tableau { height: calc(var(--card-width) * 3.25); }
   .deck-sky { width: calc(var(--card-width) * 4.65); }
+  .ritual[data-phase="stacked"] .ritual-card {
+    transform: translate(calc(var(--i) * 6%), calc(var(--depth) * 2%))
+      rotate(calc(var(--i) * 4deg)) scale(1.32);
+  }
+  .ritual[data-phase="stacked"] .deck-sky { transform: scaleY(1.2); }
+  .shuffle-surface { width: calc(var(--card-width) * 1.65); }
   .ritual-card[data-raised="true"] .card-lift::before { top: -12%; }
   .ritual-card[data-raised="true"] .card-lift { transform: translateY(-10%); }
   .ritual-actions { gap: 3px; }
@@ -192,10 +214,7 @@ body:has(.ritual) .sky pattern path { display: none; }
   .ritual-intro { animation: arrive .48s var(--ease) both; }
   .ritual-card { transition: transform var(--deal) var(--ease); }
   .card-lift { transition: transform .3s var(--ease), filter .3s, box-shadow .3s; }
-  .ritual-card:disabled { pointer-events: none; }
-  @starting-style {
-    .ritual[data-phase="open"] .ritual-card { transform: none; }
-  }
+  .deck-sky { transition: transform var(--deal) var(--ease); }
 
   .ritual:is([data-phase="gather"], [data-phase="mix"]) .ritual-card {
     transform: translate(calc(var(--i) * 1.5%), calc(var(--i) * -.5%)) rotate(calc(var(--i) * 1.5deg));

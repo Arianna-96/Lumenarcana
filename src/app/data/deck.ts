@@ -2,6 +2,19 @@ import { MAJOR_ARCANA } from "./cards";
 
 export const HAND_SIZE = 5;
 
+export type ShufflePhase = "stacked" | "gather" | "mix" | "deal" | "open";
+
+// Only a user action starts a shuffle. Timers advance the three moving phases.
+export function nextShufflePhase(phase: ShufflePhase, held: boolean): ShufflePhase {
+  switch (phase) {
+    case "stacked": return "mix";
+    case "open": return "gather";
+    case "gather": return "mix";
+    case "mix": return held ? "mix" : "deal";
+    case "deal": return "open";
+  }
+}
+
 // Shuffle a copy of the complete deck before the user chooses a position.
 // The illustrations and saved readings rely on the original ID order.
 export function dealHand(random: () => number = Math.random) {

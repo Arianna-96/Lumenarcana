@@ -1,8 +1,24 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { MAJOR_ARCANA } from "../src/app/data/cards";
-import { dealHand, HAND_SIZE, nearestCard } from "../src/app/data/deck";
+import { dealHand, HAND_SIZE, nearestCard, nextShufflePhase } from "../src/app/data/deck";
 import { recordReading, startReading } from "../src/app/data/history";
+
+test("the first tap must mix and deal before the five cards can be selected", () => {
+  const first = nextShufflePhase("stacked", false);
+  assert.equal(first, "mix");
+  const spreading = nextShufflePhase(first, false);
+  assert.equal(spreading, "deal");
+  assert.equal(nextShufflePhase(spreading, false), "open");
+});
+
+test("holding keeps the deck together until release, including on a reshuffle", () => {
+  assert.equal(nextShufflePhase("stacked", true), "mix");
+  assert.equal(nextShufflePhase("open", true), "gather");
+  assert.equal(nextShufflePhase("gather", true), "mix");
+  assert.equal(nextShufflePhase("mix", true), "mix");
+  assert.equal(nextShufflePhase("mix", false), "deal");
+});
 
 test("the hand contains five distinct cards and leaves the original deck in ID order", () => {
   const ids = MAJOR_ARCANA.map(card => card.id);

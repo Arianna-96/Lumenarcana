@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ButtonHTMLAttributes } from "react";
-import { dealHand } from "../data/deck";
+import type { TarotCard } from "../data/cards";
+import { dealHand, nextShufflePhase, type ShufflePhase } from "../data/deck";
 
-type Phase = "open" | "gather" | "mix" | "deal";
 const timing = { gather: 310, mix: 760, deal: 450 };
 
 export const shuffleTiming = {
@@ -11,14 +11,16 @@ export const shuffleTiming = {
 } as CSSProperties;
 
 export function useShuffle() {
-  const [hand, setHand] = useState(() => dealHand());
-  const [phase, setPhase] = useState<Phase>("open");
+  const [hand, setHand] = useState<TarotCard[]>([]);
+  const [phase, setPhase] = useState<ShufflePhase>("stacked");
   const [round, setRound] = useState(0);
   const held = useRef(false);
-  const busy = phase !== "open";
+  const [holding, setHolding] = useState(false);
+  const busy = phase !== "stacked" && phase !== "open";
 
   function release() {
     held.current = false;
+    setHolding(false);
   }
 
   useEffect(() => {
@@ -31,16 +33,21 @@ export function useShuffle() {
   }, []);
 
   useEffect(() => {
-    if (phase === "open") return;
+    // Keep the release hint from flashing on quick taps.
+    if (!busy || !held.current) return;
+    const timer = window.setTimeout(() => setHolding(held.current), 200);
+    return () => window.clearTimeout(timer);
+  }, [busy]);
+
+  useEffect(() => {
+    if (phase === "stacked" || phase === "open") return;
     function advance() {
-      if (phase === "gather") {
-        setPhase("mix");
-      } else if (phase === "mix" && held.current) {
+      const next = nextShufflePhase(phase, held.current);
+      if (phase === "mix" && next === "mix") {
         setHand(dealHand());
         setRound((n) => n + 1);
-      } else {
-        setPhase(phase === "mix" ? "deal" : "open");
       }
+      setPhase(next);
     }
 
     // Finish the current pass before spreading the cards, even after a short tap.
@@ -54,7 +61,7 @@ export function useShuffle() {
     held.current = hold && !reduced;
     setHand(dealHand());
     setRound((n) => n + 1);
-    if (!reduced) setPhase("gather");
+    setPhase(reduced ? "open" : nextShufflePhase(phase, held.current));
   }
 
   const controls: ButtonHTMLAttributes<HTMLButtonElement> = {
@@ -82,5 +89,5 @@ export function useShuffle() {
     },
   };
 
-  return { hand, phase, busy, round, controls, shuffle };
+  return { hand, phase, busy, holding, round, controls, shuffle };
 }

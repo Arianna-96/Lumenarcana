@@ -1,5 +1,5 @@
-import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
-import { Shuffle } from "lucide-react";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+import { Pointer, Shuffle } from "lucide-react";
 import back from "../../../assets/card-back.jpg";
 import { CARD_IMAGES } from "../../data/cardImages";
 import type { TarotCard } from "../../data/cards";
@@ -7,6 +7,10 @@ import { HAND_SIZE, nearestCard } from "../../data/deck";
 import { shuffleTiming, useShuffle } from "../../hooks/useShuffle";
 import { DateLabel } from "../Celestial";
 import { PrimaryAction } from "../PrimaryAction";
+
+const releaseHint = "Release to spread the cards.";
+// Keep the same card backs mounted from the untouched stack through the deal.
+const positions = Array.from({ length: HAND_SIZE }, (_, index) => index - (HAND_SIZE - 1) / 2);
 
 interface DeckScreenProps {
   date: string;
@@ -39,7 +43,7 @@ function DeckSky() {
 }
 
 export function DeckScreen({ date, sign, leaving, onCardPicked }: DeckScreenProps) {
-  const { hand, phase, busy, round, controls, shuffle } = useShuffle();
+  const { hand, phase, busy, holding, round, controls, shuffle } = useShuffle();
   const [selected, setSelected] = useState<number | null>(null);
   const [scrub, setScrub] = useState<number | null>(null);
   const origin = useRef<HTMLDivElement>(null);
@@ -47,7 +51,15 @@ export function DeckScreen({ date, sign, leaving, onCardPicked }: DeckScreenProp
   const slots = useRef<(HTMLButtonElement | null)[]>([]);
   const gesture = useRef<{ start: number; centers: number[]; index?: number } | null>(null);
   const active = scrub ?? selected;
-  const locked = busy || leaving;
+  const locked = phase !== "open" || leaving;
+  const stacked = phase === "stacked";
+  const spread = phase === "open" || phase === "deal";
+
+  useEffect(() => {
+    if (phase === "open" && actions.current?.querySelector(".primary:focus-visible")) {
+      slots.current[0]?.focus({ preventScroll: true });
+    }
+  }, [phase]);
 
   function begin(event: PointerEvent<HTMLButtonElement>) {
     if (locked || !event.isPrimary || event.button !== 0) return;
@@ -112,45 +124,56 @@ export function DeckScreen({ date, sign, leaving, onCardPicked }: DeckScreenProp
       data-picked={active !== null} style={shuffleTiming} aria-labelledby="ritual-title">
       <div className="ritual-intro">
         <DateLabel date={date} sign={sign} />
-        <h1 id="ritual-title">{selected === null ? "Choose your card" : "Your card awaits"}</h1>
-        <p>{selected === null
-          ? <>Take a breath. <span>Tap or slide across the cards.</span></>
+        <h1 id="ritual-title">{!spread ? "Shuffle the deck"
+          : selected === null ? "Choose your card" : "Your card awaits"}</h1>
+        <p>{!spread ? <>Take a breath. <span className={holding ? "release-hint" : undefined}>{holding ? releaseHint : "Bring a question to mind."}</span></>
+          : selected === null ? <>Tap or slide across the cards. <span>Choose the one that draws you in.</span></>
           : <>Turn it over when you’re ready, <span>or choose another card.</span></>}</p>
       </div>
-      <div className="tableau" role="group" aria-label="Five face-down cards" aria-busy={busy}>
+      <div className="tableau" role="group" aria-label={spread ? "Five face-down cards" : "Deck of cards"} aria-busy={busy}>
         <DeckSky />
-        <div className="hand" ref={origin}>
-          {hand.map((_, index) => {
-            const offset = index - (HAND_SIZE - 1) / 2;
-            return (
-              <button key={index} ref={(node) => { slots.current[index] = node; }}
-                className="ritual-card" aria-label={`Card ${index + 1} of ${HAND_SIZE}`}
-                aria-pressed={selected === index} disabled={locked}
-                data-raised={active === index}
-                style={{ "--i": offset, "--depth": Math.abs(offset) } as CSSProperties}
-                onPointerDown={begin} onPointerMove={browse} onPointerUp={end}
-                onPointerCancel={() => { gesture.current = null; setScrub(null); }}
-                onKeyDown={(event) => moveFocus(event, index)}
-                onClick={(event) => choose(index, event.detail === 0)}>
-                <span className="packet">
-                  <span className="card-lift">
-                    <img className="arcana" draggable="false" alt="" src={back} />
-                  </span>
+        <div className="hand" ref={origin} aria-hidden={locked}>
+          {positions.map((offset, index) => (
+            <button key={index} ref={(node) => { slots.current[index] = node; }}
+              className="ritual-card" aria-label={`Card ${index + 1} of ${HAND_SIZE}`}
+              aria-pressed={selected === index} disabled={locked}
+              data-raised={active === index}
+              style={{ "--i": offset, "--depth": Math.abs(offset) } as CSSProperties}
+              onPointerDown={begin} onPointerMove={browse} onPointerUp={end}
+              onPointerCancel={() => { gesture.current = null; setScrub(null); }}
+              onKeyDown={(event) => moveFocus(event, index)}
+              onClick={(event) => choose(index, event.detail === 0)}>
+              <span className="packet">
+                <span className="card-lift">
+                  <img className="arcana" draggable="false" alt="" src={back} />
                 </span>
-              </button>
-            );
-          })}
+              </span>
+            </button>
+          ))}
         </div>
+        {!spread && (
+          <button type="button" className="shuffle-surface" tabIndex={-1} aria-label="Shuffle the deck"
+            aria-describedby="shuffle-tip" aria-disabled={busy} {...controls} />
+        )}
       </div>
       <div className="ritual-actions" ref={actions}>
         {selected === null ? (
           <>
-            <PrimaryAction showArrow={!busy} {...controls} aria-disabled={busy}>
-              {busy ? "Shuffling…" : "Shuffle the deck"}
+            <PrimaryAction showArrow={phase === "open"} {...controls} aria-disabled={busy} aria-describedby="shuffle-tip">
+              {busy ? "Shuffling…" : stacked ? (
+                <>
+                  <span className="hold-label">Press &amp; hold to shuffle <Pointer size={17} aria-hidden="true" /></span>
+                  <span className="tap-label">Shuffle the deck</span>
+                </>
+              ) : "Shuffle again"}
             </PrimaryAction>
-            <p className="shuffle-tip">
-              <span>Press and hold for a longer shuffle.</span>
-              <span>{round ? "Shuffled. Choose a card or shuffle again." : "Shuffle as often as you like."}</span>
+            <p className="shuffle-tip" id="shuffle-tip">
+              {!busy && (
+                <>
+                  <span className="hold-label">{stacked ? "Or tap once for a quick shuffle." : "Press and hold to keep shuffling."}</span>
+                  <span className="tap-label">{stacked ? "Tap to deal five cards." : "Shuffled. Choose a card or shuffle again."}</span>
+                </>
+              )}
             </p>
           </>
         ) : (
@@ -163,7 +186,7 @@ export function DeckScreen({ date, sign, leaving, onCardPicked }: DeckScreenProp
           </>
         )}
         <span className="sr-only" role="status" aria-atomic="true">
-          {busy ? "Shuffling the deck." : selected !== null ? `Card ${selected + 1} selected.`
+          {holding ? releaseHint : busy ? "Shuffling the deck." : selected !== null ? `Card ${selected + 1} selected.`
             : round > 0 ? `Shuffle ${round} complete. Choose a card.` : ""}
         </span>
       </div>

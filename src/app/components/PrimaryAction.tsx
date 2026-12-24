@@ -1,7 +1,7 @@
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 type PrimaryActionProps = Omit<ComponentProps<"button">, "children" | "className" | "ref"> & {
-  children: string;
+  children: ReactNode;
   showArrow?: boolean;
 };
 
