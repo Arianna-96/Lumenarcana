@@ -1,0 +1,242 @@
+.ritual {
+  --card-width: min(17.5vw, clamp(112px, 29svh - 80px, 200px));
+  --step: 80%;
+  --angle: 9deg;
+  --rise: 10%;
+  margin: auto;
+  padding-block: 18px 10px;
+  width: 100%;
+  text-align: center;
+}
+
+body:has(.ritual) .sky svg { opacity: .53; }
+body:has(.ritual) .sky pattern path { display: none; }
+@media (min-width: 761px), (max-height: 730px) {
+  .shell:has(.ritual) .phases { display: none; }
+}
+
+.ritual-intro .eyebrow { justify-content: center; }
+.ritual-intro h1 {
+  font-size: clamp(3.2rem, min(5.5vw, 8svh), 5.2rem);
+  margin: 12px 0;
+}
+.ritual-intro > p:last-child {
+  font-size: clamp(1rem, 1.25vw, 1.125rem);
+  color: var(--body);
+  text-wrap: balance;
+}
+
+.tableau {
+  position: relative;
+  height: calc(var(--card-width) * 2.65 + 21px);
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.tableau::before {
+  content: "";
+  position: absolute;
+  width: calc(var(--card-width) * 6.7);
+  height: 142%;
+  background: radial-gradient(ellipse, #9e6d9e68 2%, #6f559d3d 39%, transparent 70%);
+  pointer-events: none;
+  z-index: -2;
+}
+
+.deck-sky {
+  position: absolute;
+  z-index: -1;
+  width: calc(var(--card-width) * 5.9);
+  max-width: none;
+  color: var(--gold);
+  pointer-events: none;
+}
+
+.hand {
+  position: relative;
+  width: var(--card-width);
+  aspect-ratio: 132 / 232;
+  bottom: calc(var(--card-width) * .045);
+}
+
+/* Placement, shuffling and lifting use separate layers so the hit areas stay put. */
+.ritual-card {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 5.5% / 3.1%;
+  z-index: calc(3 - var(--depth));
+  transform: translate(calc(var(--i) * var(--step)), calc(var(--i) * var(--i) * 3.65%))
+    rotate(calc(var(--i) * var(--angle)));
+  touch-action: pan-y pinch-zoom;
+  transition: none;
+}
+
+.ritual-card:disabled { opacity: 1; }
+.packet, .card-lift {
+  display: block;
+  width: 100%;
+  height: 100%;
+  position: relative;
+  pointer-events: none;
+  border-radius: inherit;
+}
+
+.card-lift .arcana {
+  height: 100%;
+  box-shadow: 0 0 0 1px #e9c28fce, 0 4px 8px #0e07144d, 0 13px 30px #09031773;
+}
+
+.ritual-card[data-raised="true"], .ritual-card:focus-visible { z-index: 8; }
+.ritual-card:focus-visible { outline: none; }
+.ritual-card:focus-visible .card-lift { outline: 2px solid var(--paper); outline-offset: 5px; }
+.ritual-card[data-raised="true"] .card-lift {
+  transform: translateY(calc(-1 * var(--rise))) scale(1.035);
+  box-shadow: 0 0 0 2px var(--gold), 0 0 32px #ffdb904f;
+}
+
+.ritual-card[data-raised="true"] .card-lift::before {
+  content: "✦";
+  position: absolute;
+  top: -6.5%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: var(--gold);
+  font: clamp(17px, 1.55vw, 24px)/1 Georgia, serif;
+}
+
+.ritual[data-picked="true"] .ritual-card[data-raised="false"] .card-lift {
+  transform: translateY(3.5%);
+  filter: brightness(.73);
+}
+
+.ritual[data-phase="open"] .ritual-card[data-raised="false"]:focus-visible .card-lift {
+  transform: translateY(-5%);
+  filter: none;
+}
+
+@media (hover: hover) {
+  .ritual[data-phase="open"] .ritual-card[data-raised="false"]:hover .card-lift {
+    transform: translateY(-5%);
+    filter: none;
+  }
+}
+
+.ritual-actions {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 6px;
+  position: relative;
+}
+
+.ritual-actions .primary {
+  min-width: 14rem;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.ritual-actions .primary[aria-disabled="true"] { cursor: progress; }
+.ritual-actions .shuffle-tip, .ritual-actions .text-action {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  font-size: .9rem;
+}
+
+.shuffle-tip { color: var(--muted); }
+.shuffle-tip span + span { display: none; }
+.ritual-actions .text-action { color: var(--gold); }
+.card-preload { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .shuffle-tip span:first-child { display: none; }
+  .shuffle-tip span + span { display: inline; }
+}
+
+@media (max-width: 760px) {
+  .ritual { --card-width: min(25.3vw, 23svh, 155px); --step: 56%; --angle: 8deg; }
+  .ritual-intro h1 { font-size: clamp(2.4rem, 10.1vw, 3.8rem); margin-block: 15px; }
+  .ritual-intro > p:last-child {
+    max-width: 32ch;
+    margin: auto;
+    min-height: 3.3em;
+  }
+  .ritual-intro > p:last-child span { display: block; }
+  .tableau { height: calc(var(--card-width) * 3.25); }
+  .deck-sky { width: calc(var(--card-width) * 4.65); }
+  .ritual-card[data-raised="true"] .card-lift::before { top: -12%; }
+  .ritual-card[data-raised="true"] .card-lift { transform: translateY(-10%); }
+  .ritual-actions { gap: 3px; }
+}
+
+@media (max-height: 700px) {
+  .ritual { padding-block: 12px 4px; }
+  .ritual-intro h1 { margin-block: 8px; }
+  .ritual-intro > p:last-child { line-height: 1.45; }
+  .ritual-actions .primary { min-height: 47px; }
+  .ritual-actions { gap: 0; }
+  .ritual-intro > p:last-child { min-height: 0; }
+}
+
+@media (max-width: 760px) and (max-height: 700px) {
+  .tableau { height: calc(var(--card-width) * 3); }
+  .ritual-card[data-raised="true"] .card-lift::before { top: -9%; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ritual-intro { animation: arrive .48s var(--ease) both; }
+  .ritual-card { transition: transform var(--deal) var(--ease); }
+  .card-lift { transition: transform .3s var(--ease), filter .3s, box-shadow .3s; }
+  .ritual-card:disabled { pointer-events: none; }
+  @starting-style {
+    .ritual[data-phase="open"] .ritual-card { transform: none; }
+  }
+
+  .ritual:is([data-phase="gather"], [data-phase="mix"]) .ritual-card {
+    transform: translate(calc(var(--i) * 1.5%), calc(var(--i) * -.5%)) rotate(calc(var(--i) * 1.5deg));
+    transition-duration: var(--gather);
+  }
+
+  .ritual[data-phase="mix"] .packet {
+    --side: -1;
+    animation: interleave var(--mix) cubic-bezier(.44,.03,.35,1) infinite;
+    animation-delay: calc(var(--depth) * -24ms);
+  }
+
+  .ritual[data-phase="mix"] .ritual-card:nth-child(even) .packet { --side: 1; }
+
+  .ritual[data-phase="leaving"] .ritual-card {
+    transform: none;
+    transition: transform .36s var(--ease), opacity .29s ease-out;
+  }
+  .ritual[data-phase="leaving"] .ritual-card[data-raised="false"] { opacity: 0; }
+  .ritual[data-phase="leaving"] .ritual-card[data-raised="true"] .card-lift {
+    transform: none;
+    box-shadow: none;
+  }
+  .ritual[data-phase="leaving"] .card-lift::before { display: none; }
+  .ritual[data-phase="leaving"] :is(.ritual-intro, .ritual-actions, .deck-sky) {
+    animation: withdraw .3s ease-in both;
+  }
+}
+
+/* Two packets separate, arc past each other and land slightly out of phase. */
+@keyframes interleave {
+  0%, 96%, 100% { transform: none; }
+  33% {
+    transform: perspective(850px) translate(calc(var(--side) * 67%), calc(var(--side) * 6%))
+      rotate(calc(var(--side) * 12deg)) rotateY(calc(var(--side) * 15deg));
+  }
+  65% {
+    transform: perspective(850px) translate(calc(var(--side) * 16%), calc(var(--side) * -9%))
+      rotate(calc(var(--side) * -6deg)) rotateX(7deg);
+  }
+  84% { transform: translateY(2.5%); }
+}
+
+@keyframes withdraw { to { opacity: 0; } }

@@ -2,7 +2,8 @@
   .copy, .archive, .dialog-content, .zodiac-wheel img { animation: arrive .55s var(--ease) both; }
   .celestial { animation: appear .5s ease-out both; }
   .welcome .left-card, .welcome .right-card { animation: unfold .95s var(--ease) both; }
-  .reveal .turn { animation: turn-card 1.05s var(--ease) both; }
+  .reveal .celestial { animation: none; }
+  .reveal .turn { animation: turn-card .94s .08s cubic-bezier(.38,.04,.22,1) both; }
   .reveal .turn::after {
     content: "";
     position: absolute;
@@ -12,13 +13,9 @@
     transform: rotateY(180deg);
     backface-visibility: hidden;
   }
-  .reveal .copy, .reveal .zoom { animation: arrive .6s .45s var(--ease) both; }
+  .reveal .copy, .reveal .zoom { animation: arrive .58s .68s var(--ease) both; }
+  .reveal .orbits { animation: appear .7s ease-out both; }
   .pending { animation: breathe 1.4s ease-in-out infinite alternate; }
-  .shuffle:is(:active, :focus-visible) .arcana { animation: shuffle 1.55s ease-in-out infinite; }
-  @media (hover: hover) {
-    .shuffle:hover .arcana { animation: shuffle 1.55s ease-in-out infinite; }
-  }
-  .shuffle:is(:active, :focus-visible, :hover) .right-card { animation-delay: -.6s; }
 }
 
 @keyframes arrive {
@@ -28,12 +25,8 @@
 @keyframes appear { from { opacity: 0; } }
 @keyframes unfold { from { transform: translate(0, 0) rotate(0) scale(.93); } }
 @keyframes turn-card {
-  from { transform: rotateY(-180deg) scale(.87); }
+  from { transform: rotateY(-180deg); }
   to { transform: rotateY(0) scale(1); }
-}
-@keyframes shuffle {
-  35% { transform: translate(0, 0) rotate(0); }
-  60% { transform: translateY(-4%) rotate(5deg); }
 }
 @keyframes breathe { to { opacity: .56; } }
 

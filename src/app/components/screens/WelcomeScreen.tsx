@@ -36,7 +36,8 @@ export function RitualGuide() {
           <div className="guide">
             <h2>How it works</h2>
             <p>Enter your birth day and month to find your zodiac sign. Only the sign is saved.</p>
-            <p>Draw one of the 22 Major Arcana. AI pairs the card’s meaning with your daily horoscope to offer a reflection and a question.</p>
+            <p>Five of the 22 Major Arcana are dealt face down. Shuffle as often as you like, then choose a card. You can change your choice until you reveal it.</p>
+            <p>AI pairs the card’s meaning with your daily horoscope to offer a reflection and a question.</p>
             <p>Each morning brings a new draw. Your past readings and collection stay in this browser.</p>
           </div>
         </Modal>

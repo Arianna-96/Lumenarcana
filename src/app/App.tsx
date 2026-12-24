@@ -27,15 +27,22 @@ function DailyApp({ date }: { date: string }) {
   const { sign, today, history, saved, draw, selectSign, retry } = useDailyReading(date);
   const [page, setPage] = useState<Page>("Today");
   const [editing, setEditing] = useState(false);
-  const [reveal, setReveal] = useState(false);
+  const [reveal, setReveal] = useState<{ phase: "gather" | "turn"; origin: DOMRect } | null>(null);
   const main = useRef<HTMLElement>(null);
   function currentScreen() {
     if (editing) return "birthday";
     if (!sign) return "welcome";
     if (page !== "Today") return page;
-    return today ? "reading" : "deck";
+    return today && reveal?.phase !== "gather" ? "reading" : "deck";
   }
   const screen = currentScreen();
+
+  // The chosen card is saved immediately, even if the user leaves during the animation.
+  useEffect(() => {
+    if (reveal?.phase !== "gather") return;
+    const timer = window.setTimeout(() => setReveal({ ...reveal, phase: "turn" }), 360);
+    return () => window.clearTimeout(timer);
+  }, [reveal]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -43,7 +50,7 @@ function DailyApp({ date }: { date: string }) {
   }, [screen]);
 
   function navigate(next: Page) {
-    setReveal(false);
+    setReveal(null);
     setPage(next);
   }
 
@@ -62,12 +69,17 @@ function DailyApp({ date }: { date: string }) {
       case "Collection":
         return <Collection entries={history} />;
       case "reading":
-        return today && <CardReflectionScreen reading={today} reveal={reveal} onRetry={retry} />;
+        return today && <CardReflectionScreen reading={today} origin={reveal?.origin} onRetry={retry} />;
       case "deck":
-        return sign && <DeckScreen sign={sign} date={date} onCardPicked={(card) => {
-          setReveal(true);
-          draw(card);
-        }} />;
+        return sign && (
+          <DeckScreen sign={sign} date={date} leaving={reveal?.phase === "gather"}
+            onCardPicked={(card, origin) => {
+              if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+                setReveal({ phase: "gather", origin });
+              }
+              draw(card);
+            }} />
+        );
     }
   }
 
@@ -86,7 +98,7 @@ function DailyApp({ date }: { date: string }) {
                 onClick={() => navigate(item)}>{item}</button>
             ))}
             <button className="sign-button" aria-label={`Change sign (currently ${sign})`}
-              title={`${sign} · Change sign`} onClick={() => { setReveal(false); setEditing(true); }}>
+              title={`${sign} · Change sign`} onClick={() => { setReveal(null); setEditing(true); }}>
               <img src={ZODIAC_IMAGES[sign]} alt="" />
             </button>
           </nav>

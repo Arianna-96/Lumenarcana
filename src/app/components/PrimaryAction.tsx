@@ -1,6 +1,6 @@
 import type { ComponentProps } from "react";
 
-type PrimaryActionProps = Pick<ComponentProps<"button">, "type" | "onClick" | "disabled"> & {
+type PrimaryActionProps = Omit<ComponentProps<"button">, "children" | "className" | "ref"> & {
   children: string;
   showArrow?: boolean;
 };

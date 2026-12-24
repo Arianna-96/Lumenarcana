@@ -21,6 +21,8 @@ Run `pnpm check` for the TypeScript checks, regression tests and production buil
 
 ## Daily readings
 
+- The client uses a Fisher–Yates shuffle on a copy of the 22 Major Arcana and deals five face-down cards. A tap shuffles once. Holding the button with a pointer, Space or Enter repeats the shuffle until release.
+- Tap a card or slide across the fan to select one. Use the arrow keys to move, Enter or Space to select, and Escape to clear. Only “Reveal your card” commits the chosen position and requests a reflection. The animation can be interrupted without losing the draw.
 - The browser calculates the zodiac sign from day and month. It saves the sign, the daily draw and history in local storage. Birth dates are neither stored nor sent to the server.
 - Card IDs 0–21 identify the illustrations, locally written readings and prompts. Keep these IDs stable so older archives remain readable.
 - After a draw, the client sends only `sign` and `cardId` to `POST /api/reflection`. The Vercel function fetches the daily horoscope and requests a reflection and question from Groq. It checks the response before returning it.

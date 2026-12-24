@@ -73,10 +73,6 @@
 .fan .left-card { transform: translate(-56%, 7%) rotate(-17deg) scale(.93); }
 .fan .right-card { transform: translate(56%, 7%) rotate(17deg) scale(.93); }
 .fan .left-card, .fan .right-card { filter: brightness(.9); }
-.shuffle { border-radius: 34%; touch-action: manipulation; }
-.shuffle .arcana { width: 42%; }
-.shuffle .left-card { transform: translate(-31%, 3.5%) rotate(-13deg); }
-.shuffle .right-card { transform: translate(31%, 3.5%) rotate(13deg); }
 
 /* Sign selection */
 .zodiac-wheel { position: relative; width: 90%; color: var(--gold); }
@@ -189,9 +185,9 @@
 @media (max-width: 760px) and (max-height: 700px) {
   .masthead { min-height: 60px; }
   .spread { gap: 16px; padding-block: 20px; }
-  .welcome .celestial, .deck .celestial { width: min(73vw, 33svh); }
+  .welcome .celestial { width: min(73vw, 33svh); }
   .copy h1 { margin-block: 10px 12px; }
-  .welcome h1, .deck h1 { --headline: clamp(2.4rem, 7.3svh, 3.1rem); }
+  .welcome h1 { --headline: clamp(2.4rem, 7.3svh, 3.1rem); }
   .intro, .birthday .intro { font-size: .96rem; line-height: 1.5; }
   .copy .primary { margin-top: 18px; min-height: 47px; }
   .birthday .celestial { width: 22svh; }
