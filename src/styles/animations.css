@@ -15,11 +15,7 @@
   .reveal .copy, .reveal .zoom { animation: arrive .6s .45s var(--ease) both; }
   .pending { animation: breathe 1.4s ease-in-out infinite alternate; }
   .shuffle:is(:active, :focus-visible) .arcana { animation: shuffle 1.55s ease-in-out infinite; }
-  .deck-mark { transition: fill .2s; }
-  .deck-mark rect { transition: transform .28s var(--ease); }
-  .primary:focus-visible .deck-mark { --spread-angle: 33deg; }
   @media (hover: hover) {
-    .primary:enabled:hover .deck-mark { --spread-angle: 33deg; }
     .shuffle:hover .arcana { animation: shuffle 1.55s ease-in-out infinite; }
   }
   .shuffle:is(:active, :focus-visible, :hover) .right-card { animation-delay: -.6s; }

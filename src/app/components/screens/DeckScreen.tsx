@@ -27,7 +27,7 @@ export function DeckScreen({ date, sign, onCardPicked }: DeckScreenProps) {
         <DateLabel date={date} sign={sign} />
         <h1>Your card<br />awaits</h1>
         <p className="intro">Take a breath. Bring a question to mind, or simply see what comes up.</p>
-        <PrimaryAction showDeck onClick={pick}>Draw your card</PrimaryAction>
+        <PrimaryAction showArrow onClick={pick}>Draw your card</PrimaryAction>
       </div>
     </div>
   );

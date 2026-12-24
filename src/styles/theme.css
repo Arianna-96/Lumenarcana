@@ -158,34 +158,22 @@ h1, h2, .card-title, .question {
 }
 
 .primary {
-  --action-fill: #ffdf71;
-  --icon-inset: 15px;
-  position: relative;
   justify-content: center;
-  /* Mirror the icon space so the label stays on the button's centerline. */
-  padding: 0 calc(var(--icon-inset) + 18px + 10px);
+  gap: 10px;
+  padding: 0 29px;
   min-width: 10rem;
   min-height: 54px;
   border-radius: 9px;
   color: var(--ink);
-  background-color: var(--action-fill);
+  background-color: #ffdf71;
   font-size: 1rem;
   font-weight: 600;
   letter-spacing: -.01em;
   line-height: 1.35;
 }
 
-.deck-mark {
-  --spread-angle: 24deg;
-  position: absolute;
-  inset-inline-end: var(--icon-inset);
-}
-.deck-mark rect { transform-origin: 13px 18px; }
-.deck-mark rect:first-child { transform: rotate(calc(-1 * var(--spread-angle))); }
-.deck-mark rect:nth-child(2) { transform: rotate(var(--spread-angle)); }
-
 .primary:disabled {
-  --action-fill: #37334f;
+  background-color: #37334f;
   opacity: 1;
   color: #bcb7d3;
 }
@@ -193,12 +181,12 @@ h1, h2, .card-title, .question {
 .warning { color: var(--gold); text-align: center; padding-bottom: 1rem; }
 
 @media (hover: hover) {
-  .primary:enabled:hover { --action-fill: #ffe893; }
+  .primary:enabled:hover { background-color: #ffe893; }
   .text-action:hover, nav button:hover { color: var(--paper); }
   .sign-button:hover { background-color: #efc58521; }
 }
 
-.primary:enabled:active { --action-fill: #f3cb4d; }
+.primary:enabled:active { background-color: #f3cb4d; }
 
 @media (max-width: 760px) {
   .masthead { min-height: 74px; gap: 4px; }
@@ -207,7 +195,7 @@ h1, h2, .card-title, .question {
   .wordmark.compact span { position: absolute; clip-path: inset(50%); }
   nav { gap: clamp(12px, 4.8vw, 28px); }
   nav button, .text-action { font-size: clamp(.78rem, 3.5vw, .89rem); }
-  .primary { min-height: 52px; --icon-inset: 13px; }
+  .primary { min-height: 52px; padding-inline: 27px; }
   .phases { padding: 8px 0 24px; }
   .phases svg { width: 112px; }
   .phases::before, .phases::after { width: 48px; }
