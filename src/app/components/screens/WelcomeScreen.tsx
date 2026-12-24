@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { ArrowRight } from "lucide-react";
 import { CARD_IMAGES } from "../../data/cardImages";
 import { CelestialFrame, DateLabel } from "../Celestial";
 import { Modal } from "../Modal";
+import { PrimaryAction } from "../PrimaryAction";
 
 export function WelcomeScreen({ date, onBegin }: { date: string; onBegin: () => void }) {
   return (
@@ -18,9 +18,7 @@ export function WelcomeScreen({ date, onBegin }: { date: string; onBegin: () => 
         <DateLabel date={date} />
         <h1>Your daily<br />tarot reading</h1>
         <p className="intro">A quiet ritual for those who want to look inward.</p>
-        <button className="primary" onClick={onBegin}>
-          Begin your reading <ArrowRight size={19} />
-        </button>
+        <PrimaryAction onClick={onBegin}>Begin your reading</PrimaryAction>
       </div>
     </div>
   );

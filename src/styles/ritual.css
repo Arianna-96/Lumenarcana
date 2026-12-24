@@ -12,6 +12,7 @@
 .copy h1 { margin-block: 20px 24px; }
 .welcome h1 { --headline: clamp(3.35rem, 6.35vw, 6rem); }
 .intro { font-size: clamp(1.05rem, 1.4vw, 1.28rem); max-width: 34ch; text-wrap: pretty; }
+.welcome .intro { text-wrap: balance; }
 .copy .primary { margin-top: 34px; }
 .welcome .eyebrow::before, .birthday .eyebrow::before {
   content: "✦";

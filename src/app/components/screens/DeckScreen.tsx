@@ -1,7 +1,7 @@
-import { ArrowRight } from "lucide-react";
 import back from "../../../assets/card-back.jpg";
 import { MAJOR_ARCANA, type TarotCard } from "../../data/cards";
 import { CelestialFrame, DateLabel } from "../Celestial";
+import { PrimaryAction } from "../PrimaryAction";
 
 interface DeckScreenProps {
   date: string;
@@ -27,7 +27,7 @@ export function DeckScreen({ date, sign, onCardPicked }: DeckScreenProps) {
         <DateLabel date={date} sign={sign} />
         <h1>Your card<br />awaits</h1>
         <p className="intro">Take a breath. Bring a question to mind, or simply see what comes up.</p>
-        <button className="primary" onClick={pick}>Draw your card <ArrowRight size={19} /></button>
+        <PrimaryAction onClick={pick}>Draw your card</PrimaryAction>
       </div>
     </div>
   );

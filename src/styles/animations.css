@@ -16,6 +16,8 @@
   .pending { animation: breathe 1.4s ease-in-out infinite alternate; }
   .shuffle:is(:active, :focus-visible) .arcana { animation: shuffle 1.55s ease-in-out infinite; }
   @media (hover: hover) {
+    .primary svg { transition: transform .25s var(--ease); }
+    .primary:enabled:hover svg { transform: translateX(3px); }
     .shuffle:hover .arcana { animation: shuffle 1.55s ease-in-out infinite; }
   }
   .shuffle:is(:active, :focus-visible, :hover) .right-card { animation-delay: -.6s; }

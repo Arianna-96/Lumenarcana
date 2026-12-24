@@ -1,8 +1,8 @@
 import { Fragment, useRef, useState } from "react";
-import { ArrowRight } from "lucide-react";
 import { getZodiacSign, isValidBirthday, ZODIAC_SIGNS } from "../../data/zodiac";
 import { ZODIAC_IMAGES } from "../../data/zodiacImages";
 import { CelestialFrame } from "../Celestial";
+import { PrimaryAction } from "../PrimaryAction";
 
 function ZodiacWheel({ sign }: { sign: string | null }) {
   return (
@@ -91,9 +91,7 @@ export function BirthDateScreen({ onComplete }: { onComplete: (sign: string) => 
         <p id="birthday-error" className="date-hint" aria-live="polite">
           {sign || (complete ? "Enter a valid day and month (DD MM)." : "Day / Month")}
         </p>
-        <button className="primary" type="submit" disabled={!ready}>
-          Continue <ArrowRight size={18} />
-        </button>
+        <PrimaryAction type="submit" disabled={!ready}>Continue</PrimaryAction>
       </form>
     </div>
   );
