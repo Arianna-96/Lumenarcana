@@ -2,6 +2,7 @@ import { Moon, RotateCw } from "lucide-react";
 import { findCard } from "../../data/cards";
 import type { Reading } from "../../data/history";
 import { DateLabel } from "../Celestial";
+import { NoteAction } from "../Notebook";
 import { ReadingLayout, ReadingText } from "../ReadingLayout";
 
 interface CardReflectionScreenProps {
@@ -22,6 +23,7 @@ function DailyReflection({ reading, onRetry }: Pick<CardReflectionScreenProps, "
   return (
     <>
       <ReadingText reading={reading} />
+      <NoteAction entry={reading} />
       {reading.status === "fallback" ? (
         <div className="fallback">
           <p>Personalization is unavailable. You’re seeing a reflection based on your card alone.</p>

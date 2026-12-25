@@ -1,4 +1,5 @@
-import { MAJOR_ARCANA } from "./cards";
+import { noteKey, type Note } from "./notes";
+import { findCard, MAJOR_ARCANA } from "./cards";
 import type { HistoryEntry } from "./history";
 
 const month = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric" });
@@ -10,21 +11,40 @@ export function readingKey(entry: HistoryEntry) {
   return JSON.stringify([entry.date, entry.cardId]);
 }
 
+function calendar(value: string) {
+  const day = new Date(value);
+  return {
+    label: date.format(day), month: month.format(day), timestamp: day.getTime(),
+    day: String(day.getDate()).padStart(2, "0"), weekday: weekday.format(day),
+  };
+}
+
 export function indexReadings(history: HistoryEntry[]) {
   return history.map(entry => {
-    const day = new Date(entry.date);
-    const label = date.format(day);
+    const when = calendar(entry.date);
     return {
-      entry, key: readingKey(entry), label, month: month.format(day), timestamp: day.getTime(),
-      day: String(day.getDate()).padStart(2, "0"), weekday: weekday.format(day),
-      search: [entry.cardName, label, entry.reflection, entry.question].join(" ").toLowerCase(),
+      entry, key: readingKey(entry), ...when,
+      search: [entry.cardName, when.label, entry.reflection, entry.question].join(" ").toLowerCase(),
+    };
+  }).sort((a, b) => b.timestamp - a.timestamp);
+}
+
+export function indexNotes(notes: Map<string, Note>) {
+  return [...notes.values()].map(note => {
+    const when = calendar(note.date);
+    const cardName = findCard(note.cardId)!.name;
+    return {
+      note, entry: { ...note, cardName }, key: noteKey(note), ...when,
+      search: [cardName, when.label, note.question, note.text].join(" ").toLowerCase(),
     };
   }).sort((a, b) => b.timestamp - a.timestamp);
 }
 
 export type IndexedReading = ReturnType<typeof indexReadings>[number];
 
-export function filterReadings(items: IndexedReading[], query: string, month: string, saved?: Set<string>) {
+export function filterReadings<T extends Pick<IndexedReading, "month" | "search" | "key">>(
+  items: T[], query: string, month: string, saved?: Set<string>,
+) {
   const words = query.toLowerCase().trim().split(/\s+/);
   return items.filter(item => (!month || item.month === month)
     && (!saved || saved.has(item.key)) && words.every(word => item.search.includes(word)));

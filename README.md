@@ -35,4 +35,10 @@ Run `pnpm check` for the TypeScript checks, regression tests and production buil
 - Search by card, date, reflection or question. Month and bookmark filters work together. Bookmarks use a separate `tarot_bookmarks` key in this browser, identified by date and card ID. If storage is blocked, bookmarks last for the current visit.
 - The collection groups saved readings by card, with the most recent draw first. Choose deck order or draw frequency, open a discovered card and switch dates to revisit the original text. Opening the archive never requests another reflection.
 
+## Personal notes
+
+- Open “Write a note” from a daily or archived reading. “My notes” searches the saved answers and original questions, including earlier prompts replaced by a retry or a change of sign.
+- Saving is explicit. Only the date, card ID, question and note text are written to `tarot_notes` in this browser. Anyone with access to the browser profile can read them. Clearing site data removes them. Notes are never included in the reflection request.
+- To check the flow manually, save a note, reload, edit it via “My notes” and reopen it from the same date in Collection. Confirm that deleting a note keeps its reading and bookmark.
+
 *Built with love as my first vibe-coded project. ✦*

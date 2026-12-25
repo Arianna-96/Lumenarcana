@@ -1,0 +1,99 @@
+.note-link { color: var(--gold); margin-top: 16px; }
+.note-link ~ .tomorrow, .note-link ~ .fallback { margin-top: 14px; }
+.reading-actions { display: flex; flex-wrap: wrap; column-gap: 28px; align-items: baseline; }
+.has-note-preview .journal-copy { padding-right: 0; }
+.note-mark { display: inline-block; margin-left: .55em; vertical-align: middle; color: var(--gold); }
+.readings .archive-filters { gap: clamp(18px, 2.2vw, 36px); }
+.note-page {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  background: var(--midnight);
+  padding: 0;
+  border: none;
+  overscroll-behavior: contain;
+}
+.note-page::backdrop { background: var(--midnight); backdrop-filter: none; }
+.note-page .sky svg { opacity: .35; }
+.note-page .sky pattern path { display: none; }
+.note-page .masthead { position: static; background: none; backdrop-filter: none; }
+.note-sheet {
+  width: min(100%, 1190px);
+  margin: auto;
+  padding: clamp(42px, 6svh, 84px) 0 clamp(56px, 10svh, 120px);
+  display: grid;
+  grid-template-columns: minmax(0, 45fr) minmax(0, 49fr);
+  align-items: center;
+  gap: 6%;
+}
+.note-sheet .celestial { width: min(100%, 58svh, 526px); }
+.note-sheet .arcana { width: 45%; }
+.note-copy { overflow-wrap: anywhere; }
+.note-copy > .eyebrow:first-child { flex-wrap: wrap; row-gap: 4px; }
+.note-copy h1 {
+  --headline: clamp(2.15rem, 3.42vw, 3.25rem);
+  margin: 20px 0 clamp(28px, 4.8svh, 48px);
+  line-height: 1.15;
+  text-wrap: pretty;
+}
+.note-heading { font-size: .73rem; gap: 10px; }
+.note-heading::after { content: ""; height: 1px; background: #eac58446; flex: 1; margin-left: 6px; }
+.note-page textarea, .note-text {
+  --line: 2.22rem;
+  display: block;
+  width: 100%;
+  margin-top: .9rem;
+  font: 400 1.135rem/var(--line) var(--sans);
+  color: var(--paper);
+  padding: 0;
+  border: 0;
+  background: repeating-linear-gradient(transparent 0 calc(var(--line) - 1px), var(--hairline) calc(var(--line) - 1px) var(--line));
+  background-attachment: local;
+}
+.note-page textarea {
+  resize: vertical;
+  min-height: calc(3 * var(--line));
+  caret-color: var(--gold);
+  border-radius: 0;
+  outline: none;
+  scroll-margin-block: 4rem 8rem;
+}
+.note-page textarea:focus { box-shadow: 0 1px 0 #f0cb8e99; }
+.note-page textarea::placeholder { color: var(--muted); font-style: italic; }
+.note-text { white-space: pre-wrap; min-height: calc(var(--line) * 2); }
+.note-privacy, .note-message { color: var(--muted); font-size: .86rem; margin-top: 16px; }
+.note-message { color: var(--gold); }
+.note-message:empty { margin: 0; }
+.note-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 26px; margin-top: 24px; }
+.note-actions > p { width: 100%; }
+.note-actions .primary { min-width: 9rem; min-height: 48px; }
+.note-actions .remove-note { color: #ffb4a0; }
+@media (max-width: 945px) {
+  .readings .archive-tools { gap: 18px; }
+  .readings .archive-filters { gap: 18px; }
+  .readings .archive-toolbar { font-size: .87rem; }
+}
+@media (max-width: 760px) {
+  .note-sheet { padding: 25px 0 44px; display: block; max-width: 32rem; }
+  .note-sheet .celestial { width: min(41vw, 18svh, 180px); margin: 0 auto 18px; }
+  .note-sheet .arcana { width: 46%; }
+  .note-copy > .eyebrow:first-child { justify-content: center; font-size: .66rem; gap: 7px; letter-spacing: .13em; }
+  .note-copy h1 { --headline: clamp(1.7rem, 7.3vw, 2.35rem); margin: 15px 0 25px; text-align: center; text-wrap: balance; }
+  .note-page textarea, .note-text { --line: 2rem; font-size: 1.025rem; }
+  .note-actions { margin-top: 19px; }
+  .note-privacy { font-size: .81rem; }
+  .readings .archive-filters { gap: 8px; }
+  .readings .archive-filter { gap: 5px; font-size: clamp(.77rem, 3.5vw, .9rem); }
+  .reading-actions { column-gap: 17px; }
+  .reading-actions .bookmark-label { font-size: .82rem; gap: 6px; }
+}
+@media (max-width: 370px) {
+  .readings .archive-filters { gap: 4px; }
+  .readings .filter-count { display: none; }
+  .reading-actions { align-items: flex-start; flex-direction: column; }
+  .reading-actions .bookmark-label { margin-top: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .note-copy { animation: arrive .4s var(--ease) both; }
+}

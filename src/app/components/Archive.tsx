@@ -7,6 +7,7 @@ import type { HistoryEntry } from "../data/history";
 import { isSign } from "../data/zodiac";
 import type { useBookmarks } from "../hooks/useBookmarks";
 import { ReadingLayout, ReadingText } from "./ReadingLayout";
+import { NoteAction } from "./Notebook";
 import { Collection } from "./Collection";
 import { Readings } from "./Readings";
 
@@ -56,7 +57,10 @@ function ArchiveDetail({ item, items, page, bookmarks, pendingDate, onClose }: {
         <div aria-live="polite">
           {entry.date === pendingDate ? <p>Preparing your reading…</p> : <ReadingText reading={entry} />}
         </div>
-        {!collection && <BookmarkAction item={selected} bookmarks={bookmarks} withLabel />}
+        <div className="reading-actions">
+          {entry.date !== pendingDate && <NoteAction entry={entry} />}
+          {!collection && <BookmarkAction item={selected} bookmarks={bookmarks} withLabel />}
+        </div>
       </ReadingLayout>
     </section>
   );

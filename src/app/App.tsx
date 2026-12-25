@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft } from "lucide-react";
+import { Notebook } from "./components/Notebook";
 import { Background } from "./components/Background";
 import { Brand, MoonPhases } from "./components/Celestial";
 import { Archive } from "./components/Archive";
@@ -14,12 +15,16 @@ import { useDailyReading, useLocalDay } from "./hooks/useDailyReading";
 const pages = ["Today", "Readings", "Collection"] as const;
 type Page = typeof pages[number];
 
+function getStorage() {
+  return window.localStorage;
+}
+
 export default function App() {
   const day = useLocalDay();
   return (
     <>
       <Background />
-      <DailyApp key={day} date={day} />
+      <Notebook storage={getStorage}><DailyApp key={day} date={day} /></Notebook>
     </>
   );
 }
