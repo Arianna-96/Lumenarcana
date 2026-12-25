@@ -47,6 +47,8 @@ Run `pnpm check` for the TypeScript checks, regression tests and production buil
 ## Readings and collection
 
 - Search by card, date, reflection or question. Month and bookmark filters work together. Bookmarks use a separate `tarot_bookmarks` key in this browser, identified by date and card ID. If storage is blocked, bookmarks last for the current visit.
+- “Calendar” in Readings opens the selected month or the latest month with readings. Weeks start on Monday. Only days with readings are selectable. The date links and gold stars show other appearances of the selected card in that month. Use Left and Right to move through readings, or Home and End for the first and last. Opening and closing a reading keeps the selected day. Returning to the list restores its search and filters.
+- The calendar uses the local archive, including the original question for each date. It does not read note text, request AI summaries or store additional personal data. A pending reading shows a progress message until its existing request finishes.
 - The collection groups saved readings by card, with the most recent draw first. Choose deck order or draw frequency, open a discovered card and switch dates to revisit the original text. Opening the archive never requests another reflection.
 
 ## Personal notes

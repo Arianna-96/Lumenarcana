@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ArrowRight, Feather, Search, X } from "lucide-react";
+import { ArrowRight, CalendarDays, Feather, Search, X } from "lucide-react";
 import { useNotebook } from "./Notebook";
 import { noteKey } from "../data/notes";
 import { filterReadings, indexNotes } from "../data/archive";
@@ -10,8 +10,10 @@ import { PrimaryAction } from "./PrimaryAction";
 
 const pageSize = 12;
 
-export function Readings({ items, bookmarks, pendingDate, onOpen, onToday }:
-  IndexProps & Pick<ArchiveProps, "bookmarks" | "pendingDate">) {
+export function Readings({ items, bookmarks, pendingDate, onOpen, onToday, onCalendar }:
+  IndexProps & Pick<ArchiveProps, "bookmarks" | "pendingDate"> & {
+    onCalendar: (month: string, trigger: HTMLButtonElement) => void;
+  }) {
   const { notes, open, unavailable } = useNotebook();
   const indexedNotes = useMemo(() => indexNotes(notes), [notes]);
   const [filter, setFilter] = useState<"all" | "bookmarks" | "notes">("all");
@@ -43,7 +45,14 @@ export function Readings({ items, bookmarks, pendingDate, onOpen, onToday }:
 
   return (
     <section className="archive readings">
-      <ArchiveHeading title="Your readings" />
+      <div className="journal-heading">
+        <ArchiveHeading title="Your readings" />
+        {items.length > 0 && (
+          <button className="text-action calendar-link" onClick={event => onCalendar(month, event.currentTarget)}>
+            <CalendarDays size={18} strokeWidth={1.6} aria-hidden="true" /> Calendar
+          </button>
+        )}
+      </div>
       {items.length === 0 && !notes.size ? (
         <div className="archive-empty">
           <p>Draw your first card to start your journal. Your readings will stay in this browser.</p>

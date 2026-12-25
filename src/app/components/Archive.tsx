@@ -10,6 +10,7 @@ import { ReadingLayout, ReadingText } from "./ReadingLayout";
 import { NoteAction } from "./Notebook";
 import { Collection } from "./Collection";
 import { Readings } from "./Readings";
+import { ReadingCalendar } from "./ReadingCalendar";
 
 export interface ArchiveProps {
   page: "Readings" | "Collection";
@@ -24,7 +25,8 @@ export interface IndexProps extends Pick<ArchiveProps, "onToday"> {
   onOpen: (item: IndexedReading, trigger: HTMLButtonElement) => void;
 }
 
-function ArchiveDetail({ item, items, page, bookmarks, pendingDate, onClose }: {
+function ArchiveDetail({ item, items, page, bookmarks, pendingDate, onClose, fromCalendar }: {
+  fromCalendar: boolean;
   item: IndexedReading; items: IndexedReading[]; onClose: () => void;
 } & Pick<ArchiveProps, "page" | "bookmarks" | "pendingDate">) {
   const collection = page === "Collection";
@@ -39,7 +41,7 @@ function ArchiveDetail({ item, items, page, bookmarks, pendingDate, onClose }: {
   return (
     <section className="archive-detail" aria-label={card.name}>
       <button className="text-action archive-back" onClick={onClose}>
-        <ArrowLeft size={17} aria-hidden="true" /> Back to {page.toLowerCase()}
+        <ArrowLeft size={17} aria-hidden="true" /> Back to {fromCalendar ? "calendar" : page.toLowerCase()}
       </button>
       <ReadingLayout card={card} meaningFirst={collection}
         readingLabel={dates.length > 1 ? `Your readings (${dates.length})` : "Your reading"}
@@ -70,6 +72,9 @@ export function Archive({ page, entries, bookmarks, pendingDate, onToday }: Arch
   const items = useMemo(() => indexReadings(entries), [entries]);
   const [selected, setSelected] = useState<string | null>(null);
   const current = items.find(item => item.key === selected);
+  const [calendarMonth, setCalendarMonth] = useState<string | null>(null);
+  const inCalendar = calendarMonth !== null;
+  const listPosition = useRef<{ trigger: HTMLButtonElement; y: number } | null>(null);
   const returnTo = useRef<{ trigger: HTMLButtonElement; y: number } | null>(null);
   const root = useRef<HTMLDivElement>(null);
 
@@ -78,10 +83,27 @@ export function Archive({ page, entries, bookmarks, pendingDate, onToday }: Arch
     setSelected(item.key);
   }
 
+  function showCalendar(month: string, trigger: HTMLButtonElement) {
+    listPosition.current = { trigger, y: window.scrollY };
+    setCalendarMonth(month);
+  }
+
+  useLayoutEffect(() => {
+    if (inCalendar) {
+      window.scrollTo(0, 0);
+      root.current?.querySelector<HTMLButtonElement>(".calendar-view .archive-back")?.focus({ preventScroll: true });
+    } else if (listPosition.current) {
+      const { trigger, y } = listPosition.current;
+      window.scrollTo(0, y);
+      trigger.focus({ preventScroll: true });
+      listPosition.current = null;
+    }
+  }, [inCalendar]);
+
   useLayoutEffect(() => {
     if (selected) {
       window.scrollTo(0, 0);
-      root.current?.querySelector<HTMLButtonElement>(".archive-back")?.focus({ preventScroll: true });
+      root.current?.querySelector<HTMLButtonElement>(".archive-detail .archive-back")?.focus({ preventScroll: true });
     } else if (returnTo.current) {
       const { trigger, y } = returnTo.current;
       window.scrollTo(0, trigger.isConnected ? y : 0);
@@ -94,12 +116,19 @@ export function Archive({ page, entries, bookmarks, pendingDate, onToday }: Arch
   return (
     <div ref={root} className="archive-root">
       {!bookmarks.available && <p className="warning" role="status">Bookmarks are only available for this visit.</p>}
-      <div hidden={!!current}>
+      <div hidden={!!current || inCalendar}>
         {page === "Readings"
-          ? <Readings items={items} bookmarks={bookmarks} pendingDate={pendingDate} onOpen={open} onToday={onToday} />
+          ? <Readings items={items} bookmarks={bookmarks} pendingDate={pendingDate} onOpen={open}
+              onToday={onToday} onCalendar={showCalendar} />
           : <Collection items={items} onOpen={open} onToday={onToday} />}
       </div>
-      {current && <ArchiveDetail page={page} item={current} items={items} bookmarks={bookmarks}
+      {inCalendar && (
+        <div hidden={!!current}>
+          <ReadingCalendar items={items} initialMonth={calendarMonth} bookmarks={bookmarks} pendingDate={pendingDate}
+            onOpen={open} onBack={() => setCalendarMonth(null)} />
+        </div>
+      )}
+      {current && <ArchiveDetail page={page} item={current} items={items} bookmarks={bookmarks} fromCalendar={inCalendar}
         pendingDate={pendingDate} onClose={() => setSelected(null)} />}
     </div>
   );
