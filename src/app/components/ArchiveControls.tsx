@@ -6,12 +6,6 @@ import type { ArchiveProps } from "./Archive";
 export function ArchiveHeading({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <header className="archive-heading">
-      <svg width="174" height="32" viewBox="0 0 174 32" fill="currentColor" aria-hidden="true">
-        <path d="M2 16h52m66 0h52" stroke="currentColor" opacity=".58" strokeWidth=".8" />
-        <path d="M58 16q7 0 8-10 1 10 8 10-7 0-8 10-1-10-8-10m42 0q7 0 8-10 1 10 8 10-7 0-8 10-1-10-8-10"/>
-        <path d="M92 3a13.6 13.6 0 1 0 7 19A12.6 12.6 0 0 1 92 3Z" />
-        <path d="M89 12q5 0 5-7 0 7 5 7-5 0-5 7 0-7-5-7"/>
-      </svg>
       <h1>{title}</h1>
       {children}
     </header>

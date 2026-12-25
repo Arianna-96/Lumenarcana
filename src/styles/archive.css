@@ -6,12 +6,20 @@
   --archive-gap: clamp(22px, 3.2vw, 46px);
 }
 .readings { max-width: 930px; }
-.archive-heading { text-align: center; margin-bottom: clamp(20px, 3.3svh, 40px); }
-.archive-heading svg { display: block; margin: auto; color: var(--gold); }
-.archive-heading h1 {
-  margin-top: 13px;
-  font-size: clamp(3rem, 5.2vw, 4.55rem);
+.archive-heading {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  column-gap: 12px;
 }
+.archive-heading h1 { grid-column: 2; font-size: clamp(3rem, 5.2vw, 4.55rem); }
+.archive-heading :is(.text-action, .archive-select) {
+  justify-self: end;
+  color: var(--gold);
+  font-size: .925rem;
+  font-weight: 500;
+}
+.readings .archive-heading { margin-bottom: clamp(20px, 3.3svh, 40px); }
 .archive-toolbar, .archive-filters, .archive-tools, .archive-select, .archive-filter,
 .entry-actions, .reading-search, .journal-row, .journal-link {
   display: flex;
@@ -139,7 +147,7 @@
 .bookmark-action[aria-pressed="true"] { color: var(--gold); }
 
 /* Every diamond represents one of the original illustrations discovered. */
-.discovered-count { margin-top: 15px; font-size: .98rem; font-variant-numeric: lining-nums; }
+.discovered-count { text-align: center; margin-top: 15px; font-size: .98rem; font-variant-numeric: lining-nums; }
 .star-thread { display: flex; justify-content: center; gap: 7px; margin: 16px auto 0; }
 .star-thread span {
   width: 6px;
@@ -199,8 +207,7 @@
 }
 @media (max-width: 760px) {
   .archive { padding-block: 25px; --archive-gap: 22px; }
-  .archive-heading h1 { font-size: clamp(2.5rem, 10.6vw, 3.4rem); margin-top: 10px; }
-  .archive-heading svg { width: 134px; height: 25px; }
+  .archive-heading h1 { font-size: clamp(2.5rem, 10.6vw, 3.4rem); }
   .discovered-count { font-size: .89rem; margin-top: 11px; }
   .star-thread { gap: 6px; margin-top: 14px; }
   .archive-toolbar { font-size: .9rem; }
@@ -230,9 +237,18 @@
   .gallery .card-title { font-size: clamp(1rem, 4.45vw, 1.32rem); margin: 12px -5px 0; }
   .draw-count { font-size: .74rem; margin-top: 4px; }
   .numeral { font-size: 1rem; margin-top: 12px; }
-  .collection .archive-toolbar { gap: 10px; font-size: clamp(.78rem, 3.25vw, .9rem); }
-  .collection .archive-filters { gap: clamp(12px, 4vw, 24px); }
-  .collection .archive-select { gap: 4px; }
+  .archive-heading {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px 10px;
+  }
+  .archive-heading h1 { font-size: clamp(1.7rem, 8.6vw, 2.85rem); }
+  .archive-heading :is(.text-action, .archive-select) { gap: 5px; font-size: .82rem; }
+  .archive-heading .text-action svg { width: 16px; }
+  .readings .archive-heading { margin-bottom: 12px; }
+  .discovered-count { text-align: left; margin-top: 8px; }
+  .star-thread { justify-content: flex-start; margin-top: 11px; }
   .archive-select svg { width: 14px; }
 }
 @media (max-width: 420px) {
@@ -246,11 +262,6 @@
 }
 @media (max-width: 360px) {
   .archive-tools { font-size: .79rem; }
-  .collection .archive-toolbar { flex-direction: column-reverse; gap: 0; }
-  .collection .archive-toolbar:not(:has(.archive-select)) { padding-top: 40px; }
-  .collection .archive-select { align-self: flex-end; min-height: 40px; }
-  .collection .archive-filters { justify-content: space-between; width: 100%; font-size: .87rem; }
-  .collection .archive-filter { flex: 1; justify-content: center; }
   .gallery { column-gap: 13px; }
   .gallery .card-title { margin-inline: 0; }
 }

@@ -16,7 +16,7 @@ export function Readings({ items, bookmarks, pendingDate, onOpen, onToday, onCal
   }) {
   const { notes, open, unavailable } = useNotebook();
   const indexedNotes = useMemo(() => indexNotes(notes), [notes]);
-  const [filter, setFilter] = useState<"all" | "bookmarks" | "notes">("all");
+  const [filter, setFilter] = useState<"all" | "notes" | "bookmarks">("all");
   const showingNotes = filter === "notes";
   const [month, setMonth] = useState("");
   const [query, setQuery] = useState("");
@@ -45,14 +45,13 @@ export function Readings({ items, bookmarks, pendingDate, onOpen, onToday, onCal
 
   return (
     <section className="archive readings">
-      <div className="journal-heading">
-        <ArchiveHeading title="Your readings" />
+      <ArchiveHeading title="Your readings">
         {items.length > 0 && (
-          <button className="text-action calendar-link" onClick={event => onCalendar(month, event.currentTarget)}>
+          <button className="text-action" onClick={event => onCalendar(month, event.currentTarget)}>
             <CalendarDays size={18} strokeWidth={1.6} aria-hidden="true" /> Calendar
           </button>
         )}
-      </div>
+      </ArchiveHeading>
       {items.length === 0 && !notes.size ? (
         <div className="archive-empty">
           <p>Draw your first card to start your journal. Your readings will stay in this browser.</p>
@@ -64,13 +63,13 @@ export function Readings({ items, bookmarks, pendingDate, onOpen, onToday, onCal
             <div className="archive-filters" role="group" aria-label="Show readings">
               <button className="archive-filter" aria-pressed={filter === "all"}
                 onClick={() => changeFilter("all")}>All readings</button>
-              <button className="archive-filter" aria-pressed={filter === "bookmarks"}
-                onClick={() => changeFilter("bookmarks")}>
-                Bookmarks{saved > 0 && <span className="filter-count">{saved}</span>}
-              </button>
               <button className="archive-filter" aria-pressed={showingNotes}
                 onClick={() => changeFilter("notes")}>
                 My notes{notes.size > 0 && <span className="filter-count">{notes.size}</span>}
+              </button>
+              <button className="archive-filter" aria-pressed={filter === "bookmarks"}
+                onClick={() => changeFilter("bookmarks")}>
+                Bookmarks{saved > 0 && <span className="filter-count">{saved}</span>}
               </button>
             </div>
             <div className="archive-tools">
