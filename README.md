@@ -30,4 +30,9 @@ Run `pnpm check` for the TypeScript checks, regression tests and production buil
 - A saved reading opens without waiting for the network. A new draw falls back to the card's local text if the services are unavailable. Retrying personalization keeps the same card.
 - A new local day allows another draw. Changing to a different sign allows a replacement draw, which replaces only that day's archive entry.
 
+## Readings and collection
+
+- Search by card, date, reflection or question. Month and bookmark filters work together. Bookmarks use a separate `tarot_bookmarks` key in this browser, identified by date and card ID. If storage is blocked, bookmarks last for the current visit.
+- The collection groups saved readings by card, with the most recent draw first. Choose deck order or draw frequency, open a discovered card and switch dates to revisit the original text. Opening the archive never requests another reflection.
+
 *Built with love as my first vibe-coded project. ✦*

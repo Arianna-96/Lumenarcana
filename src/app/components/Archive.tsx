@@ -1,71 +1,102 @@
-import { useState } from "react";
-import { ChevronDown } from "lucide-react";
-import back from "../../assets/card-back.jpg";
-import { MAJOR_ARCANA, type TarotCard } from "../data/cards";
-import { CARD_IMAGES } from "../data/cardImages";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { ArchiveSelect, BookmarkAction } from "./ArchiveControls";
+import { ArrowLeft } from "lucide-react";
+import { indexReadings, type IndexedReading } from "../data/archive";
+import { findCard } from "../data/cards";
 import type { HistoryEntry } from "../data/history";
-import { CardModal } from "./Modal";
+import { isSign } from "../data/zodiac";
+import type { useBookmarks } from "../hooks/useBookmarks";
+import { ReadingLayout, ReadingText } from "./ReadingLayout";
+import { Collection } from "./Collection";
+import { Readings } from "./Readings";
 
-interface ArchiveProps {
+export interface ArchiveProps {
+  page: "Readings" | "Collection";
   entries: HistoryEntry[];
+  pendingDate?: string;
+  bookmarks: ReturnType<typeof useBookmarks>;
+  onToday: () => void;
 }
 
-export function Readings({ entries, pendingDate }: ArchiveProps & { pendingDate?: string }) {
+export interface IndexProps extends Pick<ArchiveProps, "onToday"> {
+  items: IndexedReading[];
+  onOpen: (item: IndexedReading, trigger: HTMLButtonElement) => void;
+}
+
+function ArchiveDetail({ item, items, page, bookmarks, pendingDate, onClose }: {
+  item: IndexedReading; items: IndexedReading[]; onClose: () => void;
+} & Pick<ArchiveProps, "page" | "bookmarks" | "pendingDate">) {
+  const collection = page === "Collection";
+  const card = findCard(item.entry.cardId)!;
+  const dates = collection ? items.filter(other => other.entry.cardId === card.id) : [item];
+  const [key, setKey] = useState(item.key);
+  const selected = dates.find(other => other.key === key) ?? item;
+  const { entry } = selected;
+  const sign = "sign" in entry && isSign(entry.sign) ? entry.sign : null;
+  const label = collection ? `First drawn ${dates[dates.length - 1].label}` : selected.label;
+
   return (
-    <section className="archive readings">
-      <h1>Your readings</h1>
-      {!entries.length && <p>Your first reading will appear here after you draw a card.</p>}
-      {[...entries].reverse().map((entry) => (
-        <details key={entry.date}>
-          <summary>
-            <img className="thumbnail" src={CARD_IMAGES[entry.cardId]} loading="lazy" alt="" />
-            <span>
-              <span className="eyebrow">{new Date(entry.date).toLocaleDateString("en-US", {
-                month: "long", day: "numeric", year: "numeric",
-              })}</span>
-              <span className="card-title">{entry.cardName}</span>
-            </span>
-            <ChevronDown size={20} />
-          </summary>
-          <div className="entry-copy" aria-live="polite">
-            {entry.date === pendingDate ? <p>Preparing your reflection…</p> : (
-              <>
-                <p className="reflection">{entry.reflection}</p>
-                <p className="question">{entry.question}</p>
-              </>
-            )}
+    <section className="archive-detail" aria-label={card.name}>
+      <button className="text-action archive-back" onClick={onClose}>
+        <ArrowLeft size={17} aria-hidden="true" /> Back to {page.toLowerCase()}
+      </button>
+      <ReadingLayout card={card} meaningFirst={collection}
+        readingLabel={dates.length > 1 ? `Your readings (${dates.length})` : "Your reading"}
+        eyebrow={<p className="eyebrow">{label}{!collection && sign && <><span aria-hidden="true">✦</span>{sign}</>}</p>}>
+        {collection && (
+          <div className="entry-actions">
+            {dates.length > 1 ? (
+              <ArchiveSelect label="Reading date" display={selected.label} value={selected.key} onChange={setKey}>
+                {dates.map(other => <option value={other.key} key={other.key}>{other.label}</option>)}
+              </ArchiveSelect>
+            ) : <span>{selected.label}</span>}
+            <BookmarkAction item={selected} bookmarks={bookmarks} />
           </div>
-        </details>
-      ))}
+        )}
+        <div aria-live="polite">
+          {entry.date === pendingDate ? <p>Preparing your reading…</p> : <ReadingText reading={entry} />}
+        </div>
+        {!collection && <BookmarkAction item={selected} bookmarks={bookmarks} withLabel />}
+      </ReadingLayout>
     </section>
   );
 }
 
-export function Collection({ entries }: ArchiveProps) {
-  const [expanded, setExpanded] = useState<TarotCard | null>(null);
-  const discovered = new Set(entries.map((entry) => entry.cardId));
+export function Archive({ page, entries, bookmarks, pendingDate, onToday }: ArchiveProps) {
+  const items = useMemo(() => indexReadings(entries), [entries]);
+  const [selected, setSelected] = useState<string | null>(null);
+  const current = items.find(item => item.key === selected);
+  const returnTo = useRef<{ trigger: HTMLButtonElement; y: number } | null>(null);
+  const root = useRef<HTMLDivElement>(null);
+
+  function open(item: IndexedReading, trigger: HTMLButtonElement) {
+    returnTo.current = { trigger, y: window.scrollY };
+    setSelected(item.key);
+  }
+
+  useLayoutEffect(() => {
+    if (selected) {
+      window.scrollTo(0, 0);
+      root.current?.querySelector<HTMLButtonElement>(".archive-back")?.focus({ preventScroll: true });
+    } else if (returnTo.current) {
+      const { trigger, y } = returnTo.current;
+      window.scrollTo(0, trigger.isConnected ? y : 0);
+      const target = trigger.isConnected ? trigger : root.current?.querySelector<HTMLButtonElement>(".archive-filter[aria-pressed=true]");
+      target?.focus({ preventScroll: true });
+      returnTo.current = null;
+    }
+  }, [selected]);
 
   return (
-    <section className="archive collection">
-      <h1>Your collection</h1>
-      <p>{discovered.size} of {MAJOR_ARCANA.length} Major Arcana discovered</p>
-      <ul className="gallery">
-        {MAJOR_ARCANA.map((card) => (
-          <li key={card.id}>
-            {discovered.has(card.id) ? (
-              <button onClick={() => setExpanded(card)} aria-haspopup="dialog">
-                <img className="arcana" src={CARD_IMAGES[card.id]} alt={card.name} loading="lazy" />
-              </button>
-            ) : (
-              <div className="undiscovered">
-                <img className="arcana" src={back} alt="Undiscovered card" loading="lazy" />
-              </div>
-            )}
-            <span className="numeral">{card.number}</span>
-          </li>
-        ))}
-      </ul>
-      {expanded && <CardModal card={expanded} onClose={() => setExpanded(null)} />}
-    </section>
+    <div ref={root} className="archive-root">
+      {!bookmarks.available && <p className="warning" role="status">Bookmarks are only available for this visit.</p>}
+      <div hidden={!!current}>
+        {page === "Readings"
+          ? <Readings items={items} bookmarks={bookmarks} pendingDate={pendingDate} onOpen={open} onToday={onToday} />
+          : <Collection items={items} onOpen={open} onToday={onToday} />}
+      </div>
+      {current && <ArchiveDetail page={page} item={current} items={items} bookmarks={bookmarks}
+        pendingDate={pendingDate} onClose={() => setSelected(null)} />}
+    </div>
   );
 }

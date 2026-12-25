@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { Background } from "./components/Background";
 import { Brand, MoonPhases } from "./components/Celestial";
-import { Collection, Readings } from "./components/Archive";
+import { Archive } from "./components/Archive";
+import { useBookmarks } from "./hooks/useBookmarks";
 import { WelcomeScreen, RitualGuide } from "./components/screens/WelcomeScreen";
 import { BirthDateScreen } from "./components/screens/BirthDateScreen";
 import { DeckScreen } from "./components/screens/DeckScreen";
@@ -25,6 +26,7 @@ export default function App() {
 
 function DailyApp({ date }: { date: string }) {
   const { sign, today, history, saved, draw, selectSign, retry } = useDailyReading(date);
+  const bookmarks = useBookmarks();
   const [page, setPage] = useState<Page>("Today");
   const [editing, setEditing] = useState(false);
   const [reveal, setReveal] = useState<{ phase: "gather" | "turn"; origin: DOMRect } | null>(null);
@@ -65,9 +67,9 @@ function DailyApp({ date }: { date: string }) {
       case "welcome":
         return <WelcomeScreen date={date} onBegin={() => setEditing(true)} />;
       case "Readings":
-        return <Readings entries={history} pendingDate={today?.status === "pending" ? date : undefined} />;
       case "Collection":
-        return <Collection entries={history} />;
+        return <Archive page={screen} entries={history} bookmarks={bookmarks} onToday={() => navigate("Today")}
+          pendingDate={today?.status === "pending" ? date : undefined} />;
       case "reading":
         return today && <CardReflectionScreen reading={today} origin={reveal?.origin} onRetry={retry} />;
       case "deck":

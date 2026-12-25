@@ -49,7 +49,7 @@ svg { flex-shrink: 0; }
 }
 
 .sky svg { opacity: .79; }
-.shell:has(.archive) .masthead {
+.shell:has(.archive-root) .masthead {
   position: sticky;
   top: 0;
   z-index: 1;
@@ -60,7 +60,8 @@ svg { flex-shrink: 0; }
 }
 
 /* Keep the larger decorative stars away from the type in long, scrolling views. */
-body:has(.archive) .sky svg { opacity: .27; }
+body:has(.archive-root) .sky svg { opacity: .38; }
+body:has(.archive-root) .sky pattern path { display: none; }
 
 .shell {
   max-width: 1540px;
