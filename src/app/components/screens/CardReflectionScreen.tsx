@@ -4,6 +4,7 @@ import { Moon, RotateCw } from "lucide-react";
 import { findCard } from "../../data/cards";
 import type { Reading } from "../../data/history";
 import { DateLabel } from "../Celestial";
+import { ShareCard } from "../Story";
 import { NoteAction } from "../Notebook";
 import { ReadingLayout, ReadingText } from "../ReadingLayout";
 
@@ -51,7 +52,12 @@ export function CardReflectionScreen({ reading, origin, onRetry }: CardReflectio
 
   return (
     <ReadingLayout card={findCard(reading.cardId)!} origin={origin} readingLabel="Today’s reading"
-      eyebrow={<DateLabel date={reading.date} sign={reading.sign} />}>
+      eyebrow={
+        <div className="reading-day">
+          <DateLabel date={reading.date} sign={reading.sign} />
+          <ShareCard cardId={reading.cardId} date={reading.date} />
+        </div>
+      }>
       <div aria-live="polite" aria-atomic="true">
         <DailyReflection reading={reading} onRetry={onRetry} />
       </div>

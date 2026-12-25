@@ -30,6 +30,13 @@ Run `pnpm check` for the TypeScript checks, regression tests and production buil
 - A saved reading opens without waiting for the network. A new draw falls back to the card's local text if the services are unavailable. Retrying personalization keeps the same card.
 - A new local day allows another draw. Changing to a different sign allows a replacement draw, which replaces only that day's archive entry.
 
+## Stories
+
+- Choose “Share card” on today's reading. Midnight and Dawn use the original illustration with an optional date and an optional two-line verse written for that card. Tap the preview to see it full size. Escape returns to the editor, then to the reading.
+- The browser renders a 1080 × 1920 JPEG locally. The preview, download and system share sheet use the same file. Only devices supporting file sharing show “Share image”. Download is always available once the image is ready. The user chooses where to send it and whether to post it.
+- The renderer receives only the card ID, draw date and display choices. It never uses the sign, personal reflection, question or notes. Turning off the date also removes it from the filename. No new API request or storage key is needed.
+- Check both themes with The High Priestess, switch the options rapidly, then confirm the downloaded image matches the preview. On a phone, cancel the system share sheet and confirm the same image is still available to download.
+
 ## Sound and motion
 
 - Sound starts off. Only an explicit tap on the speaker or “Enable sound” starts Web Audio and loads the original 466 KiB sound file. The two levels persist in `lumen_sound_levels` on this browser. The on/off state resets on reload. Muting either channel leaves the other available.
