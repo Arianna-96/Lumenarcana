@@ -73,10 +73,17 @@ export class RitualSound {
     joinLoop(buffer);
     const bed = graph.context.createBufferSource();
     bed.buffer = buffer;
+    // Slow just the night layer by a fourth. The paper and glass keep their original pitch.
+    bed.playbackRate.value = .75;
     bed.loop = true;
     bed.loopStart = loopStart;
     bed.loopEnd = loopEnd;
-    bed.connect(graph.ambience);
+    const warmth = graph.context.createBiquadFilter();
+    warmth.type = "highshelf";
+    warmth.frequency.value = 205;
+    warmth.gain.value = -10;
+    bed.connect(warmth);
+    warmth.connect(graph.ambience);
     bed.start(0, loopStart);
     this.buffer = buffer;
   }
@@ -87,23 +94,29 @@ export class RitualSound {
     const graph = this.graph ??= createGraph();
     const resumed = graph.context.resume();
     this.active = true;
-    this.setLevels(this.levels);
     if (!this.buffer && !this.pending) {
       this.pending = this.prepare(graph).finally(() => { this.pending = undefined; });
     }
     await Promise.all([resumed, this.pending]);
     if (this.active && this.graph === graph) {
+      // Let the background settle in over two seconds, even after a slow download.
+      this.applyMix(.65);
       graph.master.gain.setTargetAtTime(1, graph.context.currentTime, .18);
     }
   }
 
   setLevels(levels: Levels) {
     this.levels = levels;
+    this.applyMix(.15);
+  }
+
+  private applyMix(ambienceSmoothing: number) {
     const graph = this.graph;
-    if (!graph) return;
+    if (!graph || !this.buffer) return;
     const time = graph.context.currentTime;
-    graph.ambience.gain.setTargetAtTime(levels.ambience * (this.quiet ? .004 : .008), time, .15);
-    graph.cards.gain.setTargetAtTime(levels.cards * .0086, time, .025);
+    const bedGain = this.levels.ambience * .0032 * (this.quiet ? .5 : 1);
+    graph.ambience.gain.setTargetAtTime(bedGain, time, ambienceSmoothing);
+    graph.cards.gain.setTargetAtTime(this.levels.cards * .0086, time, .025);
   }
 
   writing(quiet: boolean) {

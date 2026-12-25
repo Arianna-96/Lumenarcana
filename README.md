@@ -33,7 +33,7 @@ Run `pnpm check` for the TypeScript checks, regression tests and production buil
 ## Sound and motion
 
 - Sound starts off. Only an explicit tap on the speaker or “Enable sound” starts Web Audio and loads the original 466 KiB sound file. The two levels persist in `lumen_sound_levels` on this browser. The on/off state resets on reload. Muting either channel leaves the other available.
-- The night ambience runs on a 28-second loop. The opening and closing handles soften the join after MP3 decoding. The remaining audio contains the shuffle, deal, lift and glass chime. All three original sources were created with Sound for Lumen Arcana, then trimmed, mixed and encoded together. See `src/app/services/sound.ts` for cue offsets.
+- The 28-second night ambience plays at 75% speed for a softer 37⅓-second loop. Its upper frequencies are rolled off above 205 Hz. The separate card effects keep their original timing, pitch and level. The opening and closing handles soften the join after MP3 decoding. The remaining audio contains the shuffle, deal, lift and glass chime. All three original sources were created with Sound for Lumen Arcana, then trimmed, mixed and encoded together. See `src/app/services/sound.ts` for cue offsets.
 - Each shuffle pass plays one rustle. Sliding across cards limits repeat sounds. Only revealing a new card plays the chime. Opening the notebook halves the ambience, and leaving the tab pauses playback. The ritual and notes remain usable if audio is unavailable.
 - Check keyboard navigation, a sustained shuffle, a second shuffle and a reduced-motion draw. With reduced motion the cards appear immediately and the chime follows the reveal directly.
 

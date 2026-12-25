@@ -40,6 +40,8 @@ test("loop joins both channels at the decoded sample rate and leaves the cues al
 function mockAudio(t: import("node:test").TestContext) {
   const starts: number[][] = [];
   const levels: number[] = [];
+  const rates: number[] = [];
+  const shelf = { type: "", frequency: { value: 0 }, gain: { value: 0 }, connect() {} };
   let stopped = 0;
   let closed = 0;
   class Context {
@@ -57,10 +59,13 @@ function mockAudio(t: import("node:test").TestContext) {
         connect() {}, disconnect() {},
       };
     }
+    createBiquadFilter() { return shelf; }
     createBufferSource() {
+      const playbackRate = { value: 1 };
       return {
-        playbackRate: { value: 1 }, connect() {}, disconnect() {},
-        start: (...args: number[]) => { starts.push(args); }, stop: () => { stopped++; },
+        playbackRate, connect() {}, disconnect() {},
+        start: (...args: number[]) => { starts.push(args); rates.push(playbackRate.value); },
+        stop: () => { stopped++; },
       };
     }
   }
@@ -72,8 +77,28 @@ function mockAudio(t: import("node:test").TestContext) {
   });
   const fetch = t.mock.method(globalThis, "fetch", async () => new Response(new Uint8Array(1)));
   const player = new RitualSound("ritual.mp3", defaults);
-  return { player, starts, levels, fetch, stopped: () => stopped, closed: () => closed };
+  return { player, starts, levels, rates, shelf, fetch, stopped: () => stopped, closed: () => closed };
 }
+
+test("only the night layer plays lower and softer, including with previously saved levels", async t => {
+  const { player, levels, rates, shelf } = mockAudio(t);
+  player.setLevels({ ambience: 40, cards: 65 });
+  await player.start();
+  assert.equal(shelf.type, "highshelf");
+  assert.equal(shelf.frequency.value, 205);
+  assert.equal(shelf.gain.value, -10);
+  assert.equal(levels[0], .128);
+  assert.equal(levels[1], 65 * .0086);
+  player.cue("mix");
+  player.cue("reveal");
+  assert.deepEqual(rates, [.75, 1, 1]);
+  player.writing(true);
+  assert.equal(levels[0], .064);
+  player.setLevels({ ambience: 0, cards: 65 });
+  assert.equal(levels[0], 0);
+  assert.equal(levels[1], 65 * .0086);
+  player.dispose();
+});
 
 test("no autoplay, one shared download, no duplicate bed, quiet writing and muted effects", async t => {
   const { player, starts, levels, fetch, stopped, closed } = mockAudio(t);
