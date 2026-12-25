@@ -39,6 +39,7 @@ export function RitualGuide() {
             <p>Shuffle the 22 Major Arcana to deal five cards face down. Tap once for a quick shuffle, or press and hold until you’re ready to let go.</p>
             <p>Choose a card or shuffle again. You can change your choice until you reveal it.</p>
             <p>AI pairs the card’s meaning with your daily horoscope to offer a reflection and a question.</p>
+            <p>Use the speaker to turn sound on. Adjust the night ambience and the sounds of the cards separately.</p>
             <p>Each morning brings a new draw. Your past readings and collection stay in this browser.</p>
           </div>
         </Modal>

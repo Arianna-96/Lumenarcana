@@ -5,6 +5,7 @@ import { CARD_IMAGES } from "../../data/cardImages";
 import type { TarotCard } from "../../data/cards";
 import { HAND_SIZE, nearestCard } from "../../data/deck";
 import { shuffleTiming, useShuffle } from "../../hooks/useShuffle";
+import { useRitualSound } from "../Sound";
 import { DateLabel } from "../Celestial";
 import { PrimaryAction } from "../PrimaryAction";
 
@@ -30,6 +31,8 @@ function DeckSky() {
         <circle cx="858" cy="132" r="3" fill="currentColor" />
         <circle cx="895" cy="363" r="3" fill="currentColor" />
       </g>
+      <ellipse className="shuffle-orbit" cx="500" cy="250" rx="473" ry="155" transform="rotate(-9 500 250)"
+        stroke="currentColor" strokeWidth="2" pathLength="100" />
       <g fill="currentColor">
         <defs><path id="deck-star" d="M0 -17Q1 -2 12 0Q1 2 0 17Q-1 2 -12 0Q-1 -2 0 -17" /></defs>
         <use href="#deck-star" transform="translate(207 74) scale(.8)" />
@@ -44,6 +47,7 @@ function DeckSky() {
 
 export function DeckScreen({ date, sign, leaving, onCardPicked }: DeckScreenProps) {
   const { hand, phase, busy, holding, round, controls, shuffle } = useShuffle();
+  const sound = useRitualSound();
   const [selected, setSelected] = useState<number | null>(null);
   const [scrub, setScrub] = useState<number | null>(null);
   const origin = useRef<HTMLDivElement>(null);
@@ -54,6 +58,17 @@ export function DeckScreen({ date, sign, leaving, onCardPicked }: DeckScreenProp
   const locked = phase !== "open" || leaving;
   const stacked = phase === "stacked";
   const spread = phase === "open" || phase === "deal";
+
+  useEffect(() => {
+    if (phase === "mix") sound.cue("mix", round % 2 ? -1 : 1);
+    if (phase === "deal" || (phase === "open" && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) {
+      sound.cue("spread");
+    }
+  }, [phase, round, sound]);
+
+  useEffect(() => {
+    if (active !== null) sound.cue("lift", active - 2);
+  }, [active, sound]);
 
   useEffect(() => {
     if (phase === "open" && actions.current?.querySelector(".primary:focus-visible")) {
@@ -116,6 +131,7 @@ export function DeckScreen({ date, sign, leaving, onCardPicked }: DeckScreenProp
 
   function reveal() {
     if (locked || selected === null || !origin.current) return;
+    sound.cue(window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "reveal" : "turn");
     onCardPicked(hand[selected], origin.current.getBoundingClientRect());
   }
 

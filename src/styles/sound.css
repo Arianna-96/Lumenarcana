@@ -1,0 +1,126 @@
+.masthead { position: relative; z-index: 10; }
+.masthead-tools, .sound-controls, .sound-toggle, .sound-heading, .sound-level {
+  display: flex;
+  align-items: center;
+}
+.masthead-tools { gap: clamp(18px, 2.4vw, 36px); }
+.sign-button { height: 44px; }
+.sound-controls { position: relative; color: var(--body); }
+.sound-toggle, .sound-settings, .sound-heading button {
+  min-height: 44px;
+  justify-content: center;
+  font-size: .9rem;
+  font-weight: 500;
+}
+.sound-toggle { gap: 9px; }
+.sound-settings, .sound-heading button { display: grid; place-items: center; width: 34px; }
+.sound-settings[aria-expanded="true"] svg { transform: rotate(180deg); }
+.sound-toggle[aria-pressed="true"], .sound-settings[aria-expanded="true"],
+.sound-level svg, .sound-panel .text-action { color: var(--gold); }
+.sound-wave {
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.sound-wave i { height: 6px; width: 2px; border-radius: 2px; background: currentColor; }
+.sound-wave i:nth-child(2) { height: 13px; animation-delay: -.53s; }
+.sound-wave i:nth-child(3) { height: 19px; animation-delay: -.22s; }
+.sound-wave i:nth-child(4) { height: 11px; animation-delay: -.75s; }
+.sound-wave i:last-child { height: 8px; animation-delay: -.35s; }
+.sound-panel, .sound-error {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: min(292px, 90vw);
+  background: #19152d;
+  border: 1px solid #d5b57755;
+  padding: 14px 22px 18px;
+  border-radius: 12px;
+  box-shadow: 0 18px 48px #07041685;
+  color: var(--body);
+}
+.sound-error { font-size: .87rem; }
+.sound-heading { justify-content: space-between; border-bottom: 1px solid var(--hairline); padding-bottom: 9px; }
+.sound-heading h2 { font-size: 1.65rem; }
+.sound-heading button { margin-right: -10px; }
+.sound-level {
+  margin-top: 16px;
+  flex-wrap: wrap;
+  gap: 2px 9px;
+  font-size: .89rem;
+  font-weight: 500;
+}
+.sound-level span { margin-left: auto; font-size: .83rem; color: var(--gold); font-variant-numeric: lining-nums; }
+.sound-level input {
+  width: 100%;
+  appearance: none;
+  background: linear-gradient(to right, var(--gold) var(--level), #555069 var(--level)) center / 100% 2px no-repeat;
+  height: 34px;
+  cursor: pointer;
+}
+.sound-level input::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid #19152d;
+  background: var(--gold);
+  box-shadow: 0 0 0 1px var(--gold);
+}
+.sound-level input::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid #19152d;
+  background: var(--gold);
+  box-shadow: 0 0 0 1px var(--gold);
+}
+@media (forced-colors: active) {
+  .sound-level input { appearance: auto; }
+}
+.sound-panel .text-action { margin: 8px auto -5px; }
+@media (hover: hover) {
+  .sound-controls button:hover { color: var(--paper); }
+}
+@media (max-width: 930px) {
+  .sound-label { display: none; }
+  .sound-toggle { width: 39px; }
+  .sound-settings { width: 32px; }
+  .masthead-tools { gap: 14px; }
+}
+@media (max-width: 760px) {
+  .sound-controls { position: static; }
+  .note-page .masthead { position: relative; }
+  .sound-panel, .sound-error { right: 0; width: min(300px, 100%); top: calc(100% - 1px); }
+  .shell:has(.archive-root) > .masthead .sound-panel,
+  .shell:has(.archive-root) > .masthead .sound-error { right: var(--gutter); }
+  .masthead-tools { gap: clamp(5px, 2.5vw, 16px); }
+  .masthead-tools nav { gap: clamp(9px, 3.2vw, 22px); }
+  .masthead-tools .sign-button { width: 39px; height: 39px; }
+  .masthead-tools .sign-button img { width: 26px; height: 26px; }
+}
+@media (max-width: 550px) {
+  .masthead .wordmark:not(.compact) { font-size: clamp(18px, 5.3vw, 26px); gap: 5px; }
+  .masthead .wordmark:not(.compact) svg { width: clamp(21px, 6vw, 28px); }
+}
+@media (min-width: 375px) and (max-width: 425px) {
+  .masthead-tools { gap: 6px; }
+  .masthead-tools nav { gap: 11px; }
+  .masthead-tools nav button { font-size: .79rem; }
+  .sound-toggle { width: 35px; }
+  .sound-settings { width: 30px; }
+  .masthead:has(nav) .wordmark svg { width: 24px; }
+}
+@media (max-width: 374px) {
+  .masthead:has(nav) .wordmark { display: none; }
+  .masthead-tools:has(nav) { width: 100%; }
+  .masthead-tools nav { margin-right: auto; }
+}
+@media (max-width: 360px) {
+  .sound-toggle { width: 34px; }
+  .sound-settings { width: 28px; }
+  .masthead-tools { gap: 6px; }
+  .masthead-tools nav button { font-size: .75rem; }
+}

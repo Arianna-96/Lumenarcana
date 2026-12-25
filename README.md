@@ -30,6 +30,13 @@ Run `pnpm check` for the TypeScript checks, regression tests and production buil
 - A saved reading opens without waiting for the network. A new draw falls back to the card's local text if the services are unavailable. Retrying personalization keeps the same card.
 - A new local day allows another draw. Changing to a different sign allows a replacement draw, which replaces only that day's archive entry.
 
+## Sound and motion
+
+- Sound starts off. Only an explicit tap on the speaker or “Enable sound” starts Web Audio and loads the original 466 KiB sound file. The two levels persist in `lumen_sound_levels` on this browser. The on/off state resets on reload. Muting either channel leaves the other available.
+- The night ambience runs on a 28-second loop. The opening and closing handles soften the join after MP3 decoding. The remaining audio contains the shuffle, deal, lift and glass chime. All three original sources were created with Sound for Lumen Arcana, then trimmed, mixed and encoded together. See `src/app/services/sound.ts` for cue offsets.
+- Each shuffle pass plays one rustle. Sliding across cards limits repeat sounds. Only revealing a new card plays the chime. Opening the notebook halves the ambience, and leaving the tab pauses playback. The ritual and notes remain usable if audio is unavailable.
+- Check keyboard navigation, a sustained shuffle, a second shuffle and a reduced-motion draw. With reduced motion the cards appear immediately and the chime follows the reveal directly.
+
 ## Readings and collection
 
 - Search by card, date, reflection or question. Month and bookmark filters work together. Bookmarks use a separate `tarot_bookmarks` key in this browser, identified by date and card ID. If storage is blocked, bookmarks last for the current visit.

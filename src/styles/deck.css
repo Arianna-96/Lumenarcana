@@ -55,6 +55,7 @@ body:has(.ritual) .sky pattern path { display: none; }
   pointer-events: none;
 }
 
+.shuffle-orbit { opacity: 0; stroke-linecap: round; stroke-dasharray: 11 89; }
 .hand {
   position: relative;
   width: var(--card-width);
@@ -212,6 +213,19 @@ body:has(.ritual) .sky pattern path { display: none; }
 
 @media (prefers-reduced-motion: no-preference) {
   .ritual-intro { animation: arrive .48s var(--ease) both; }
+  .ritual[data-phase="mix"] .shuffle-orbit {
+    animation: trace-orbit var(--mix) ease-in-out infinite;
+  }
+  .ritual[data-phase="open"] .ritual-card[data-raised="true"] .card-lift::before {
+    animation: mark-choice .38s var(--ease) both;
+  }
+  .ritual[data-phase="deal"] .ritual-card {
+    transition-duration: calc(var(--deal) - var(--depth) * 28ms);
+    transition-delay: calc(var(--depth) * 28ms);
+  }
+  .ritual:is([data-phase="gather"], [data-phase="mix"]) .primary {
+    transform: translateY(2px) scale(.985);
+  }
   .ritual-card { transition: transform var(--deal) var(--ease); }
   .card-lift { transition: transform .3s var(--ease), filter .3s, box-shadow .3s; }
   .deck-sky { transition: transform var(--deal) var(--ease); }
@@ -258,4 +272,13 @@ body:has(.ritual) .sky pattern path { display: none; }
   84% { transform: translateY(2.5%); }
 }
 
+@keyframes trace-orbit {
+  0% { opacity: 0; stroke-dashoffset: 0; }
+  30%, 64% { opacity: .88; }
+  100% { opacity: 0; stroke-dashoffset: -50; }
+}
+@keyframes mark-choice {
+  from { opacity: 0; transform: translate(-50%, 0) scale(.55); }
+  65% { opacity: 1; transform: translate(-50%, -55%) scale(1.09); }
+}
 @keyframes withdraw { to { opacity: 0; } }

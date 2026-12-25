@@ -5,6 +5,7 @@ import { CARD_IMAGES } from "../data/cardImages";
 import { noteKey, readNotes, updateNote, type Note, type NoteStorage, type Prompt } from "../data/notes";
 import { Background } from "./Background";
 import { Brand, CelestialFrame } from "./Celestial";
+import { SoundControls, useRitualSound } from "./Sound";
 import { PrimaryAction } from "./PrimaryAction";
 
 interface NotebookState {
@@ -62,6 +63,7 @@ interface NotePageProps {
 }
 
 function NotePage({ prompt, initial, demo, fromList, close, commit }: NotePageProps) {
+  const sound = useRitualSound();
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const edit = useRef<HTMLButtonElement>(null);
@@ -77,8 +79,12 @@ function NotePage({ prompt, initial, demo, fromList, close, commit }: NotePagePr
   useEffect(() => {
     const page = dialog.current!;
     page.showModal();
-    return () => page.close();
-  }, []);
+    sound.writing(true);
+    return () => {
+      sound.writing(false);
+      page.close();
+    };
+  }, [sound]);
 
   useEffect(() => {
     if (confirm) cancel.current?.focus();
@@ -124,9 +130,12 @@ function NotePage({ prompt, initial, demo, fromList, close, commit }: NotePagePr
       <div className="shell">
         <header className="masthead">
           <Brand compact />
-          <button type="button" className="text-action" onClick={back}>
-            <ArrowLeft size={17} aria-hidden="true" /> Back to {fromList ? "notes" : "reading"}
-          </button>
+          <div className="masthead-tools">
+            <SoundControls />
+            <button type="button" className="text-action" onClick={back}>
+              <ArrowLeft size={17} aria-hidden="true" /> Back to {fromList ? "notes" : "reading"}
+            </button>
+          </div>
         </header>
         <div className="note-sheet">
           <CelestialFrame>

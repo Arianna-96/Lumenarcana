@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft } from "lucide-react";
+import { SoundControls, SoundProvider } from "./components/Sound";
 import { Notebook } from "./components/Notebook";
 import { Background } from "./components/Background";
 import { Brand, MoonPhases } from "./components/Celestial";
@@ -24,7 +25,9 @@ export default function App() {
   return (
     <>
       <Background />
-      <Notebook storage={getStorage}><DailyApp key={day} date={day} /></Notebook>
+      <SoundProvider storage={getStorage}>
+        <Notebook storage={getStorage}><DailyApp key={day} date={day} /></Notebook>
+      </SoundProvider>
     </>
   );
 }
@@ -94,22 +97,27 @@ function DailyApp({ date }: { date: string }) {
     <div className="shell">
       <header className="masthead">
         <Brand compact={!!sign && !editing} />
-        {editing ? (
-          <button className="text-action" onClick={() => setEditing(false)}>
-            <ArrowLeft size={17} /> {sign ? "Cancel" : "Back"}
-          </button>
-        ) : sign ? (
-          <nav aria-label="Main">
-            {pages.map((item) => (
-              <button key={item} aria-current={page === item ? "page" : undefined}
-                onClick={() => navigate(item)}>{item}</button>
-            ))}
+        <div className="masthead-tools">
+          {editing ? (
+            <button className="text-action" onClick={() => setEditing(false)}>
+              <ArrowLeft size={17} /> {sign ? "Cancel" : "Back"}
+            </button>
+          ) : sign ? (
+            <nav aria-label="Main">
+              {pages.map(item => (
+                <button key={item} aria-current={page === item ? "page" : undefined}
+                  onClick={() => navigate(item)}>{item}</button>
+              ))}
+            </nav>
+          ) : <RitualGuide />}
+          <SoundControls />
+          {sign && !editing && (
             <button className="sign-button" aria-label={`Change sign (currently ${sign})`}
               title={`${sign} · Change sign`} onClick={() => { setReveal(null); setEditing(true); }}>
               <img src={ZODIAC_IMAGES[sign]} alt="" />
             </button>
-          </nav>
-        ) : <RitualGuide />}
+          )}
+        </div>
       </header>
       <main key={screen} ref={main} tabIndex={-1}>
         {content()}

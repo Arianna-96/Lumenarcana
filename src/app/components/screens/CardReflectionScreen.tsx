@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+import { useRitualSound } from "../Sound";
 import { Moon, RotateCw } from "lucide-react";
 import { findCard } from "../../data/cards";
 import type { Reading } from "../../data/history";
@@ -39,6 +41,14 @@ function DailyReflection({ reading, onRetry }: Pick<CardReflectionScreenProps, "
 }
 
 export function CardReflectionScreen({ reading, origin, onRetry }: CardReflectionScreenProps) {
+  const sound = useRitualSound();
+  useEffect(() => {
+    // The card turns face up halfway through its 940ms rotation, after an 80ms lead-in.
+    if (!origin) return;
+    const timer = window.setTimeout(() => sound.cue("reveal"), 550);
+    return () => window.clearTimeout(timer);
+  }, [origin, sound]);
+
   return (
     <ReadingLayout card={findCard(reading.cardId)!} origin={origin} readingLabel="Today’s reading"
       eyebrow={<DateLabel date={reading.date} sign={reading.sign} />}>
